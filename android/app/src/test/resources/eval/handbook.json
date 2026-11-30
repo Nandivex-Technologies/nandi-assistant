@@ -1,0 +1,20 @@
+{
+  "description": "Questions about the sample handbook (text.pdf, handbook.docx, notes.md). 'keyword' questions share words with the answer. 'semantic' ones are paraphrased and need the vector search, so they are only measured on a phone with a key.",
+  "questions": [
+    {"q": "How many days of paid leave do employees get each year?", "expect": "24 days of paid leave", "kind": "keyword"},
+    {"q": "Can unused leave be carried over to next year?", "expect": "carried over", "kind": "keyword"},
+    {"q": "When do I need a medical certificate for sick leave?", "expect": "medical certificate", "kind": "keyword"},
+    {"q": "How early must domestic travel be approved?", "expect": "5 working days in advance", "kind": "keyword"},
+    {"q": "What is the daily food allowance for metro cities?", "expect": "Rs. 1,200 for metro cities", "kind": "keyword"},
+    {"q": "Within how many days must receipts be uploaded after a trip?", "expect": "within 15 days", "kind": "keyword"},
+    {"q": "What are the core working hours on weekdays?", "expect": "10:00 to 17:00", "kind": "keyword"},
+    {"q": "How many days per week is remote work allowed?", "expect": "2 days per week", "kind": "keyword"},
+    {"q": "Is the office open on the second Saturday?", "expect": "second Saturday", "kind": "keyword"},
+    {"q": "How much vacation am I entitled to annually?", "expect": "24 days of paid leave", "kind": "semantic"},
+    {"q": "What happens to my holidays that I do not use?", "expect": "carried over", "kind": "semantic"},
+    {"q": "Do I need a doctor's note if I am ill for a long time?", "expect": "medical certificate", "kind": "semantic"},
+    {"q": "Can I work from home?", "expect": "2 days per week", "kind": "semantic"},
+    {"q": "How much money do I get for meals when travelling to Mumbai?", "expect": "Rs. 1,200 for metro cities", "kind": "semantic"},
+    {"q": "What if I lose the bill for my hotel?", "expect": "Claims without receipts", "kind": "semantic"}
+  ]
+}

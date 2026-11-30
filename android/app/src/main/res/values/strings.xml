@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Nandi</string>
+
+    <string name="voice_channel_name">Voice session</string>
+    <string name="voice_status_listening">Listening</string>
+    <string name="voice_status_connecting">Connecting</string>
+    <string name="voice_status_speaking">Speaking</string>
+    <string name="voice_status_thinking">Thinking</string>
+    <string name="voice_status_muted">Mic muted</string>
+    <string name="action_end">End</string>
+    <string name="voice_live_with">Live with %1$s</string>
+    <string name="action_mute">Mute</string>
+    <string name="action_unmute">Unmute</string>
+</resources>

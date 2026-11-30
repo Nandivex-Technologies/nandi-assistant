@@ -1,0 +1,98 @@
+# Releasing Nandi
+
+Nandi is never published on Google Play. It is installed by hand and updated through the in-app updater (see the last section). Each client uses their own Gemini API key.
+
+## One time
+
+1. Create a release keystore and keep it somewhere safe and backed up. Losing it means being unable to update the app.
+
+   ```bash
+   keytool -genkeypair -v -keystore nandi-release.jks -alias nandi -keyalg RSA -keysize 4096 -validity 10000
+   ```
+
+2. Put the signing values in `android/local.properties` (gitignored). Never commit them.
+
+   ```
+   RELEASE_STORE_FILE=../nandi-release.jks
+   RELEASE_STORE_PASSWORD=...
+   RELEASE_KEY_ALIAS=nira
+   RELEASE_KEY_PASSWORD=...
+   ```
+
+3. In the Firebase console, add the release SHA-1 to the Android app, and download `google-services.json` into `android/app/`. For a client, use their own Firebase project so crash reports go to them.
+4. Tell the client to restrict their Gemini key in Google AI Studio to this app (package `com.nandi.assistant` and the release SHA-1). The app sends both with every request.
+
+## Each release
+
+1. Raise `appVersionCode` and `appVersionName` (Gradle properties or the defaults in `android/app/build.gradle.kts`).
+2. Run the checks.
+
+   ```bash
+   cd android
+   ./gradlew :app:testDebugUnitTest :app:lintRelease
+   ```
+
+3. Build a signed APK for direct installs.
+
+   ```bash
+   ./gradlew :app:assembleRelease
+   ```
+4. Install the signed release build on a phone and run the smoke test below. The release build is minified, so document adding and the database must be checked there and not only in debug.
+5. Publish through the update server, see the last section.
+
+## Smoke test on a release build
+
+1. Open the app, paste the Gemini key and press Test key.
+2. Add a text PDF, a scanned PDF and a Word file. Each reaches Ready.
+3. In Diagnostics, search for something that is in a document and something that is not.
+4. Start a conversation and ask a question from a document. The answer names the document and the source label shows under the conversation.
+5. Delete a document and check that the Prompt tab no longer lists it and a question about it gets "not covered".
+6. Switch the internet off, add a document and see Waiting for internet, then switch it on and see it finish.
+7. If Firebase is built in, trigger a test crash and check it appears in Crashlytics without any key or document text.
+
+## Tuning retrieval
+
+Add the sample handbook files in the admin screen, then on a debug build run:
+
+```bash
+adb shell am broadcast -n com.nandi.assistant/.debug.DebugEvalReceiver -a com.nandi.assistant.debug.EVAL
+adb logcat -d -s NandiEval
+```
+
+The log shows hit or miss for each question and the overall recall. If semantic questions miss, raise `Retrieval.MAX_DISTANCE`. If unrelated questions get passages, lower it.
+
+## Publishing an update
+
+Releases are built by GitHub Actions (`.github/workflows/release.yml`) and published on an update server: a private S3 bucket
+behind CloudFront (`infra/updates.yml`, stack `nira-updates` in `ap-south-1`). The app reads `latest.json` from there and
+offers a newer version on the home screen. Android always asks the person to confirm the install, and it accepts the file only
+if it is signed with the same key as the installed app. The app also checks the file size and SHA-256 from `latest.json`.
+
+1. Commit and push the changes to `main`, and wait for the Android workflow to turn green.
+2. Tag the release. The tag message becomes the release notes:
+
+   ```bash
+   git tag -a v1.2.0 -m "Faster answers and a new Settings page"
+   git push origin v1.2.0
+   ```
+
+   The version code is made from the tag (1.2.0 is 10200), so a tag must be higher than the last one. Minor and patch
+   numbers stay below 100.
+3. To make everyone update before using the app again, add a line `min-version: 1.2.0` to the tag message. Installed
+   builds older than that show only the update card.
+4. The workflow builds and signs the APK, checks its signature, waits for the tests of that commit to pass, then uploads
+   `apk/nandi-<version>.apk` and finally `latest.json` to the bucket. It signs in to AWS with GitHub's OIDC token and the
+   role `nira-release-publisher`, which can be used only by `v*` tags of this repository and can only write `apk/*` and
+   `latest.json`. No AWS key is stored anywhere.
+
+The workflow needs these Actions secrets: `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`,
+`RELEASE_KEY_PASSWORD` and `GOOGLE_SERVICES_JSON_BASE64`. Every release must be signed with the same keystore, or phones
+refuse the update.
+
+To recreate the update server in another AWS account:
+
+```bash
+aws cloudformation deploy --region ap-south-1 --stack-name nira-updates --template-file infra/updates.yml   --capabilities CAPABILITY_NAMED_IAM   --parameter-overrides GitHubOidcProviderArn=arn:aws:iam::<account>:oidc-provider/token.actions.githubusercontent.com
+```
+
+Then put the new CloudFront address and bucket name in `release.yml` and in `UpdateManager.kt`.

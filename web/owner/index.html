@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="light dark">
+  <title>Nandi owner panel</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <style>
+    :root {
+      --paper: #eef2f6;
+      --surface: #ffffff;
+      --ink: #0c1b33;
+      --muted: #55647a;
+      --line: #d3dbe6;
+      --band: #0c1b33;
+      --band-ink: #eef3fa;
+      --gear: #6a9cc1;
+      --accent: #1f4e8c;
+      --accent-ink: #ffffff;
+      --live: #17794a;
+      --stale: #9a5b00;
+      --danger: #a52a2a;
+      --danger-soft: #f8e4e4;
+      --radius: 6px;
+      --display: 'Bricolage Grotesque', 'IBM Plex Sans', system-ui, sans-serif;
+      --body: 'IBM Plex Sans', system-ui, sans-serif;
+      --code: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #0a1322;
+        --surface: #111d33;
+        --ink: #e7eef8;
+        --muted: #9aa8bf;
+        --line: #223350;
+        --band: #060d19;
+        --band-ink: #eef3fa;
+        --accent: #8db8e6;
+        --accent-ink: #08111f;
+        --live: #6fd3a0;
+        --stale: #e0b25f;
+        --danger: #f0a3a3;
+        --danger-soft: #3a1d22;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--body); }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid var(--gear); outline-offset: 2px; }
+
+    /* Header band */
+    .band { background: var(--band); color: var(--band-ink); }
+    .band-inner { max-width: 1080px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; gap: 14px; }
+    .band img { width: 40px; height: 40px; display: block; }
+    .band .name { font: 700 1.15rem/1.1 var(--display); letter-spacing: .01em; }
+    .band .sub { font-size: .8rem; color: color-mix(in srgb, var(--band-ink) 70%, transparent); }
+    .band .who { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: .9rem; min-width: 0; }
+    .band .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Buttons */
+    button { font: 500 .95rem/1 var(--body); padding: 11px 16px; border-radius: var(--radius); border: 1px solid transparent; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: default; }
+    .primary { background: var(--accent); color: var(--accent-ink); }
+    .primary:hover:not(:disabled) { filter: brightness(1.08); }
+    .quiet { background: transparent; color: var(--accent); border-color: var(--line); }
+    .quiet:hover:not(:disabled) { border-color: var(--accent); }
+    .on-band { background: transparent; color: var(--band-ink); border-color: color-mix(in srgb, var(--band-ink) 35%, transparent); }
+    .danger { background: transparent; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+    .danger:hover:not(:disabled) { background: var(--danger-soft); }
+    .danger-solid { background: var(--danger); color: #fff; }
+
+    /* Signed out */
+    .welcome { max-width: 560px; margin: 12vh auto 0; padding: 0 20px; text-align: left; }
+    .welcome h1 { font: 700 clamp(2rem, 6vw, 3rem)/1.05 var(--display); margin: 0 0 14px; letter-spacing: -.01em; }
+    .welcome p { color: var(--muted); margin: 0 0 24px; max-width: 46ch; }
+
+    /* Signed in */
+    .shell { max-width: 1080px; margin: 0 auto; padding: 28px 20px 72px; display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 40px; align-items: start; }
+    @media (max-width: 860px) { .shell { grid-template-columns: 1fr; gap: 28px; } }
+
+    h2 { font: 700 1.25rem/1.2 var(--display); margin: 0 0 12px; }
+    .make { position: sticky; top: 20px; }
+    @media (max-width: 860px) { .make { position: static; } }
+    .field { display: block; margin-bottom: 14px; }
+    .field > span { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 4px; }
+    input { width: 100%; font: inherit; padding: 11px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+    input:focus-visible { outline-offset: 0; border-color: var(--gear); }
+    .make .count { max-width: 120px; }
+    .make button { width: 100%; margin-top: 16px; }
+    .hint { color: var(--muted); font-size: .88rem; margin-top: 14px; max-width: 40ch; }
+
+    /* Newly made codes */
+    .tickets { display: grid; gap: 14px; margin: 0 0 28px; }
+    .tickets:empty { display: none; }
+    .ticket { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px 16px; animation: arrive .35s ease-out; }
+    .ticket::before, .ticket::after { content: ''; position: absolute; top: 58px; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); border: 1px solid var(--line); }
+    .ticket::before { left: -9px; clip-path: inset(0 0 0 50%); }
+    .ticket::after { right: -9px; clip-path: inset(0 50% 0 0); }
+    .ticket .value { font: 600 clamp(1.5rem, 5vw, 2rem)/1.1 var(--code); letter-spacing: .06em; padding-bottom: 28px; border-bottom: 2px dashed var(--line); }
+    .ticket .for { color: var(--muted); font-size: .9rem; margin-top: 12px; }
+    .ticket .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    @keyframes arrive { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+
+    /* List */
+    .list-head { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+    .filters { display: flex; gap: 4px; }
+    .filters button { padding: 8px 12px; background: transparent; color: var(--muted); border-color: transparent; }
+    .filters button[aria-pressed="true"] { color: var(--ink); border-color: var(--line); background: var(--surface); }
+    .filters .n { color: var(--muted); font-variant-numeric: tabular-nums; margin-left: 6px; }
+    .rows { border-top: 1px solid var(--line); }
+    .row { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 4px 14px; align-items: start; padding: 16px 0; border-bottom: 1px solid var(--line); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 8px; border: 2px solid var(--muted); }
+    .dot.live { background: var(--live); border-color: var(--live); }
+    .dot.stale { background: var(--stale); border-color: var(--stale); }
+    .row .code { font: 600 1.05rem/1.4 var(--code); letter-spacing: .05em; }
+    .row .detail { color: var(--muted); font-size: .92rem; }
+    .row .detail strong { color: var(--ink); font-weight: 500; }
+    .row .acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .row .acts button { padding: 8px 12px; font-size: .88rem; }
+    @media (max-width: 560px) { .row { grid-template-columns: 14px minmax(0, 1fr); } .row .acts { grid-column: 2; justify-content: flex-start; margin-top: 6px; } }
+    .empty { padding: 36px 0; color: var(--muted); max-width: 44ch; }
+
+    /* Messages and dialog */
+    .notice { margin: 0; color: var(--danger); }
+    .notice:not(:empty) { margin-bottom: 16px; }
+    .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--band); color: var(--band-ink); padding: 10px 16px; border-radius: var(--radius); font-size: .92rem; opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .toast.show { opacity: 1; }
+    dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 22px; max-width: 420px; width: calc(100% - 32px); }
+    dialog::backdrop { background: rgba(6, 13, 25, .55); }
+    dialog h3 { font: 700 1.15rem/1.3 var(--display); margin: 0 0 8px; }
+    dialog p { margin: 0 0 18px; color: var(--muted); }
+    dialog .acts { display: flex; gap: 8px; justify-content: flex-end; }
+
+    @media (max-width: 560px) { .band .who span { display: none; } .band-inner { padding: 12px 16px; } }
+
+    @media (prefers-reduced-motion: reduce) { .ticket { animation: none; } .toast { transition: none; } }
+  </style>
+</head>
+<body>
+<header class="band">
+  <div class="band-inner">
+    <img src="assets/emblem.png" alt="" width="40" height="40">
+    <div>
+      <div class="name">Nandi owner panel</div>
+      <div class="sub">Nirman Labs</div>
+    </div>
+    <div class="who" id="who" hidden>
+      <span id="email"></span>
+      <button class="on-band" id="signOut" type="button">Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="welcome" id="signedOut">
+    <h1>Decide which phones can run Nandi</h1>
+    <p>Create a one-time activation code for each phone, send it to the person, and remove a phone when it should stop. Sign in with the owner Google account to continue.</p>
+    <button class="primary" id="signIn" type="button">Sign in with Google</button>
+    <p class="notice" id="signInNotice" role="status"></p>
+  </section>
+
+  <div class="shell" id="signedIn" hidden>
+    <aside class="make">
+      <h2>New activation code</h2>
+      <form id="form">
+        <label class="field">
+          <span>Who is it for</span>
+          <input id="note" maxlength="60" placeholder="School or person (optional)" autocomplete="off">
+        </label>
+        <div>
+          <label class="field count">
+            <span>Number of codes</span>
+            <input id="count" type="number" inputmode="numeric" min="1" max="20" value="1">
+          </label>
+        </div>
+        <button class="primary" id="create" type="submit">Create code</button>
+      </form>
+      <p class="hint">Each code works on one phone, once. After it is used, the phone appears in the list and can be removed at any time.</p>
+    </aside>
+
+    <section>
+      <p class="notice" id="notice" role="status"></p>
+      <div class="tickets" id="tickets"></div>
+
+      <div class="list-head">
+        <h2>Phones and codes</h2>
+        <div class="filters" role="group" aria-label="Filter">
+          <button type="button" data-filter="all" aria-pressed="true">All<span class="n" id="nAll">0</span></button>
+          <button type="button" data-filter="used" aria-pressed="false">In use<span class="n" id="nUsed">0</span></button>
+          <button type="button" data-filter="free" aria-pressed="false">Not used<span class="n" id="nFree">0</span></button>
+        </div>
+      </div>
+      <div class="rows" id="rows"></div>
+    </section>
+  </div>
+</main>
+
+<dialog id="confirm">
+  <h3 id="confirmTitle"></h3>
+  <p id="confirmText"></p>
+  <div class="acts">
+    <button class="quiet" id="confirmNo" type="button">Cancel</button>
+    <button class="danger-solid" id="confirmYes" type="button"></button>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+  import { getFirestore, collection, doc, getDoc, getDocs, setDoc, writeBatch, query, orderBy, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+
+  const app = initializeApp({
+    apiKey: 'AIzaSyAIobRJDnW-Fj_MUi8kBA5CVMvHTltl53M',
+    authDomain: 'nandi-assistant.firebaseapp.com',
+    projectId: 'nandi-assistant',
+    appId: '1:587896526015:web:b6508c62abf1919fa1220a'
+  });
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // Same alphabet as the app: no 0, O, 1, I, L. The security rules decide who may do anything, not this page.
+  const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const show = (code) => `NANDI-${code.slice(0, 4)}-${code.slice(4)}`;
+  const generate = () => {
+    const bytes = new Uint32Array(8);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (n) => ALPHABET[n % ALPHABET.length]).join('');
+  };
+  const shareText = (code) => `Your Nandi activation code is ${show(code)}. Open the app and enter it once.`;
+
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...children) => {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+  };
+
+  let entries = [];
+  let filter = 'all';
+
+  const notice = (text) => { $('notice').textContent = text || ''; };
+  let toastTimer;
+  const toast = (text) => {
+    const t = $('toast');
+    t.textContent = text;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+  };
+
+  function explain(error) {
+    const code = error && error.code;
+    if (code === 'permission-denied') return 'This Google account is not the owner, so it cannot manage codes. Sign out and use the owner account.';
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return '';
+    if (code === 'auth/popup-blocked') return 'The sign-in window was blocked. Allow pop-ups for this page and try again.';
+    if (code === 'auth/unauthorized-domain') return 'This address is not allowed for sign-in. Add it under Authentication, Settings, Authorized domains.';
+    if (code === 'unavailable') return 'No connection. Check the internet and try again.';
+    return 'That did not work' + (code ? ` (${code}).` : '.') + ' Try again.';
+  }
+
+  function ago(date) {
+    const minutes = Math.round((Date.now() - date.getTime()) / 60000);
+    if (minutes < 2) return 'just now';
+    if (minutes < 60) return `${minutes} minutes ago`;
+    const hours = Math.round(minutes / 60);
+    if (hours < 36) return `${hours} hours ago`;
+    return `${Math.round(hours / 24)} days ago`;
+  }
+
+  function confirmDialog({ title, text, action }) {
+    return new Promise((resolve) => {
+      const dialog = $('confirm');
+      $('confirmTitle').textContent = title;
+      $('confirmText').textContent = text;
+      $('confirmYes').textContent = action;
+      const done = (result) => { dialog.close(); resolve(result); };
+      $('confirmYes').onclick = () => done(true);
+      $('confirmNo').onclick = () => done(false);
+      dialog.oncancel = () => resolve(false);
+      dialog.showModal();
+    });
+  }
+
+  async function copy(code) {
+    try {
+      await navigator.clipboard.writeText(show(code));
+      toast('Code copied');
+    } catch (e) {
+      toast('Could not copy. Select the code and copy it by hand.');
+    }
+  }
+
+  const whatsapp = (code) => `https://wa.me/?text=${encodeURIComponent(shareText(code))}`;
+
+  async function remove(entry) {
+    const used = !!entry.usedBy;
+    const ok = await confirmDialog({
+      title: used ? 'Remove this phone?' : 'Delete this code?',
+      text: used
+        ? `${entry.model || 'This phone'} will stop working the next time it checks in, and it needs a new code to start again.`
+        : 'The code can no longer be used.',
+      action: used ? 'Remove phone' : 'Delete code'
+    });
+    if (!ok) return;
+    try {
+      const batch = writeBatch(db);
+      if (used) batch.delete(doc(db, 'devices', entry.usedBy));
+      batch.delete(doc(db, 'codes', entry.code));
+      await batch.commit();
+      toast(used ? 'Phone removed' : 'Code deleted');
+      await load();
+    } catch (e) { notice(explain(e)); }
+  }
+
+  function renderTicket(code, note) {
+    const ticket = el('article', { className: 'ticket' },
+      el('div', { className: 'value', textContent: show(code) }),
+      el('div', { className: 'for', textContent: note ? `For ${note}` : 'Works on one phone, once' }),
+      el('div', { className: 'acts' },
+        el('button', { className: 'primary', type: 'button', textContent: 'Copy code', onclick: () => copy(code) }),
+        el('a', { className: 'quiet', href: whatsapp(code), target: '_blank', rel: 'noopener', textContent: 'Send on WhatsApp' })
+      )
+    );
+    // The link is styled like the buttons.
+    const link = ticket.querySelector('a');
+    Object.assign(link.style, { font: '500 .95rem/1 var(--body)', padding: '11px 16px', borderRadius: 'var(--radius)', border: '1px solid var(--line)', color: 'var(--accent)', textDecoration: 'none', display: 'inline-block' });
+    return ticket;
+  }
+
+  function render() {
+    const used = entries.filter((e) => e.usedBy);
+    $('nAll').textContent = entries.length;
+    $('nUsed').textContent = used.length;
+    $('nFree').textContent = entries.length - used.length;
+
+    const shown = entries.filter((e) => filter === 'all' || (filter === 'used') === !!e.usedBy);
+    const rows = $('rows');
+    rows.textContent = '';
+    if (!shown.length) {
+      rows.append(el('p', { className: 'empty', textContent: entries.length
+        ? 'Nothing here with this filter.'
+        : 'No codes yet. Create the first one and send it to the person who will use Nandi.' }));
+      return;
+    }
+    for (const entry of shown) {
+      const stale = entry.lastSeen && Date.now() - entry.lastSeen.getTime() > 7 * 24 * 3600 * 1000;
+      const detail = entry.usedBy
+        ? el('div', { className: 'detail' }, el('strong', { textContent: entry.model || 'A phone' }),
+            document.createTextNode(entry.lastSeen ? `, last seen ${ago(entry.lastSeen)}` : ''))
+        : el('div', { className: 'detail', textContent: 'Not used yet' });
+      const note = entry.note ? el('div', { className: 'detail', textContent: entry.note }) : '';
+      const acts = el('div', { className: 'acts' });
+      if (!entry.usedBy) {
+        acts.append(
+          el('button', { className: 'quiet', type: 'button', textContent: 'Copy code', onclick: () => copy(entry.code) }),
+          el('button', { className: 'danger', type: 'button', textContent: 'Delete code', onclick: () => remove(entry) })
+        );
+      } else {
+        acts.append(el('button', { className: 'danger', type: 'button', textContent: 'Remove phone', onclick: () => remove(entry) }));
+      }
+      rows.append(el('div', { className: 'row' },
+        el('span', { className: `dot ${entry.usedBy ? (stale ? 'stale' : 'live') : ''}`, title: entry.usedBy ? (stale ? 'Not seen for over a week' : 'In use') : 'Not used' }),
+        el('div', {}, el('div', { className: 'code', textContent: show(entry.code) }), detail, note),
+        acts
+      ));
+    }
+  }
+
+  async function load() {
+    notice('');
+    try {
+      const [codes, devices] = await Promise.all([
+        getDocs(query(collection(db, 'codes'), orderBy('createdAt', 'desc'))),
+        getDocs(collection(db, 'devices'))
+      ]);
+      const phones = new Map(devices.docs.map((d) => [d.id, d.data()]));
+      entries = codes.docs.map((d) => {
+        const data = d.data();
+        const phone = data.usedBy ? phones.get(data.usedBy) : null;
+        return {
+          code: d.id,
+          note: data.note || '',
+          usedBy: data.usedBy || null,
+          model: phone && phone.model,
+          lastSeen: phone && phone.lastSeen ? phone.lastSeen.toDate() : null
+        };
+      });
+      render();
+    } catch (e) {
+      entries = [];
+      render();
+      notice(explain(e));
+    }
+  }
+
+  $('form').onsubmit = async (event) => {
+    event.preventDefault();
+    const count = Math.max(1, Math.min(20, parseInt($('count').value, 10) || 1));
+    const note = $('note').value.trim().slice(0, 60);
+    const button = $('create');
+    button.disabled = true;
+    button.textContent = 'Creating...';
+    notice('');
+    try {
+      const made = [];
+      for (let i = 0; i < count; i++) {
+        let code;
+        do { code = generate(); } while ((await getDoc(doc(db, 'codes', code))).exists());
+        await setDoc(doc(db, 'codes', code), { note, createdAt: serverTimestamp(), usedBy: null });
+        made.push(code);
+      }
+      $('note').value = '';
+      $('tickets').prepend(...made.map((code) => renderTicket(code, note)));
+      await load();
+    } catch (e) {
+      notice(explain(e));
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Create code';
+    }
+  };
+
+  for (const button of document.querySelectorAll('.filters button')) {
+    button.onclick = () => {
+      filter = button.dataset.filter;
+      for (const other of document.querySelectorAll('.filters button')) other.setAttribute('aria-pressed', String(other === button));
+      render();
+    };
+  }
+
+  $('signIn').onclick = async () => {
+    $('signInNotice').textContent = '';
+    try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { $('signInNotice').textContent = explain(e); }
+  };
+  $('signOut').onclick = () => signOut(auth);
+
+  onAuthStateChanged(auth, (user) => {
+    $('signedOut').hidden = !!user;
+    $('signedIn').hidden = !user;
+    $('who').hidden = !user;
+    if (user) {
+      $('email').textContent = user.email;
+      load();
+    } else {
+      $('tickets').textContent = '';
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+# Keep the wrapper script runnable on Linux CI regardless of the checkout platform.
+android/gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf

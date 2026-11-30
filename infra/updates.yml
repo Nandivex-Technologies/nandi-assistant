@@ -1,0 +1,132 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Where Nandi app updates are published. A private S3 bucket behind CloudFront (a fast CDN with edge servers in India),
+  and a role that the release workflow in GitHub Actions can assume without any stored key.
+
+Parameters:
+  GitHubRepo:
+    Type: String
+    Default: devxjitin/nira-rag-voice-assistant
+    Description: The repository whose release tags may publish updates.
+  GitHubSubjectPrefix:
+    Type: String
+    Default: repo:devxjitin@292993567/nira-rag-voice-assistant@1440406495
+    Description: >
+      How GitHub names this repository inside its sign-in token. This repository uses the fixed form with the owner and
+      repository ids (see gh api repos/OWNER/REPO/actions/oidc/customization/sub), which survives renames.
+  GitHubOidcProviderArn:
+    Type: String
+    Description: ARN of the existing token.actions.githubusercontent.com identity provider in this account.
+
+Resources:
+  Bucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub nira-updates-${AWS::AccountId}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+  OriginAccess:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub nira-updates-${AWS::AccountId}
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: Nandi app updates
+        HttpVersion: http2and3
+        PriceClass: PriceClass_All
+        Origins:
+          - Id: updates
+            DomainName: !GetAtt Bucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt OriginAccess.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+        DefaultCacheBehavior:
+          TargetOriginId: updates
+          ViewerProtocolPolicy: https-only
+          AllowedMethods: [GET, HEAD]
+          Compress: true
+          # Managed policy "CachingOptimized": the APK files never change once published.
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+        CacheBehaviors:
+          # The pointer to the newest version must always be fresh. Managed policy "CachingDisabled".
+          - PathPattern: latest.json
+            TargetOriginId: updates
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+
+  BucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Bucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: ReadOnlyThroughThisDistribution
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub ${Bucket.Arn}/*
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}
+
+  PublishRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: nira-release-publisher
+      Description: Lets the Nandi release workflow upload an update. Only tags of the one repository can use it.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref GitHubOidcProviderArn
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+              StringLike:
+                token.actions.githubusercontent.com:sub:
+                  - !Sub ${GitHubSubjectPrefix}:ref:refs/tags/v*
+                  - !Sub repo:${GitHubRepo}:ref:refs/tags/v*
+      Policies:
+        - PolicyName: upload-updates
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource:
+                  - !Sub ${Bucket.Arn}/apk/*
+                  - !Sub ${Bucket.Arn}/latest.json
+
+Outputs:
+  UpdatesUrl:
+    Value: !Sub https://${Distribution.DomainName}
+  BucketName:
+    Value: !Ref Bucket
+  PublishRoleArn:
+    Value: !GetAtt PublishRole.Arn

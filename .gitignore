@@ -1,0 +1,28 @@
+# Build output
+.gradle/
+build/
+*.apk
+*.aab
+.idea/
+*.iml
+.kotlin/
+
+# Local secrets and config
+android/local.properties
+android/app/google-services.json
+android/keystore/
+*.jks
+*.keystore
+.env
+
+# ObjectBox native test libs and on-device model
+android/app/objectbox-jni-*
+android/app/libobjectbox-jni-*
+*.tflite
+android/app/objectbox-models/*.bak
+
+# Owner tool credentials and dependencies
+tools/nandi-codes/node_modules/
+tools/nandi-codes/service-account*.json
+*-firebase-adminsdk-*.json
+.firebase/

@@ -1,0 +1,10 @@
+{
+  "name": "nandi-codes",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Owner tool to create, list and remove Nandi activation codes",
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}
