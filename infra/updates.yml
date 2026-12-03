@@ -6,11 +6,11 @@ Description: >
 Parameters:
   GitHubRepo:
     Type: String
-    Default: devxjitin/nira-rag-voice-assistant
+    Default: Nandivex-Technologies/nandi-assistant
     Description: The repository whose release tags may publish updates.
   GitHubSubjectPrefix:
     Type: String
-    Default: repo:devxjitin@292993567/nira-rag-voice-assistant@1440406495
+    Default: repo:Nandivex-Technologies@363630117/nandi-assistant@1477895845
     Description: >
       How GitHub names this repository inside its sign-in token. This repository uses the fixed form with the owner and
       repository ids (see gh api repos/OWNER/REPO/actions/oidc/customization/sub), which survives renames.

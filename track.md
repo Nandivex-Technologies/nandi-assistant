@@ -133,3 +133,6 @@ Naye entries neeche add hote hain. Purani lines edit mat karo.
 [2026-12-03 17:59:18 IST] [Claude] Fixed GitHub security alerts: read-only workflow permissions in android.yml and patched uuid, fast-xml-parser and websocket-driver in tools/nandi-codes.
 [2026-12-03 18:04:56 IST] [Claude] Merged nandi-assistant PR 2 (security alert fixes) into main after all CI checks passed.
 [2026-12-03 18:20:28 IST] [Claude] Switched Nandi to gemini-4-live, added a user-selectable thinking level and Google's online male voice list in Settings; unit tests and debug build passed.
+[2026-12-03 18:30:28 IST] [Claude] Merged nandi-assistant PR 3 (Gemini 4 Live, thinking level setting, library voices) into main after all CI checks passed.
+[2026-12-03 18:43:48 IST] [Claude] Built and signature-checked Nandi 1.3.0 release APK locally; publishing blocked by missing GitHub secrets and old repo in the AWS publish role, added tools/set-release-secrets.ps1.
+[2026-12-03 18:46:36 IST] [Claude] Updated the nira-updates stack so only v* tags of Nandivex-Technologies/nandi-assistant can publish app updates.
