@@ -92,7 +92,6 @@ class VoiceViewModel @Inject constructor(
     fun onMicTapped() = controller.onMicTapped()
     fun onMuteToggled() = controller.onMuteToggled()
     fun onDismissError() = controller.onDismissError()
-    fun onNewConversation() = controller.clearConversation()
     fun onCloseImage() = controller.closeImage()
 
     fun onAppForegrounded() {

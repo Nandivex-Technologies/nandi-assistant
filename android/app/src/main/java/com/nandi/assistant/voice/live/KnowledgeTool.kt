@@ -2,8 +2,11 @@ package com.nandi.assistant.voice.live
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
-/** The assistant's tools: look something up in the uploaded documents, and show a picture the admin added. */
+/** The assistant's tools: look something up in the uploaded documents, show a picture the admin added, and tell the time. */
 object KnowledgeTool {
     const val NAME = "search_knowledge_base"
     const val MAX_QUERY_CHARS = 500
@@ -28,7 +31,25 @@ object KnowledgeTool {
                 .put("required", JSONArray().put("query"))
         )
 
-    fun declarations(): JSONArray = JSONArray().put(declaration()).put(ImageTool.declaration())
+    fun declarations(): JSONArray =
+        JSONArray().put(declaration()).put(ImageTool.declaration()).put(DateTimeTool.declaration())
+}
+
+/** Tells the model the date and time on the phone, which it cannot know by itself. */
+object DateTimeTool {
+    const val NAME = "get_date_time"
+    private val format = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy, h:mm a", Locale.ENGLISH)
+
+    fun declaration(): JSONObject = JSONObject()
+        .put("name", NAME)
+        .put(
+            "description",
+            "Gets the current date, day of the week and time on this phone. Call this when the user asks for the " +
+                "date, day or time, or when an answer depends on today's date."
+        )
+
+    fun answer(now: ZonedDateTime = ZonedDateTime.now()): String =
+        "status=ok\nNow: ${format.format(now)}\nTime zone: ${now.zone.id} (UTC${now.offset.id})"
 }
 
 /** Shows one of the pictures the admin added on the screen. */

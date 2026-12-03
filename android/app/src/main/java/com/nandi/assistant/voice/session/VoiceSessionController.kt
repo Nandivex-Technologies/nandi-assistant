@@ -13,6 +13,7 @@ import com.nandi.assistant.voice.VoiceForegroundService
 import com.nandi.assistant.voice.audio.AudioPlayer
 import com.nandi.assistant.voice.audio.MicStreamer
 import com.nandi.assistant.voice.audio.PreConnectBuffer
+import com.nandi.assistant.voice.live.DateTimeTool
 import com.nandi.assistant.voice.live.FunctionCall
 import com.nandi.assistant.voice.live.GeminiLiveClient
 import com.nandi.assistant.voice.live.HistoryTurn
@@ -89,8 +90,9 @@ class VoiceSessionController @Inject constructor(
         private const val MAX_HISTORY_TURNS = 10
         private const val NO_KEY_MESSAGE = "The assistant isn't set up yet. Add your Gemini API key in settings."
         private const val START_FAILED_MESSAGE = "Couldn't start the conversation. Tap the mic to try again."
-        private const val SEARCHING_LABEL = "Searching documents"
-        private const val IMAGE_LABEL = "Finding picture"
+        private const val SEARCHING_LABEL = "Searching..."
+        private const val FETCHING_LABEL = "Fetching..."
+        private const val IMAGE_LABEL = "Finding picture..."
     }
 
     private val scope = CoroutineScope(
@@ -210,11 +212,6 @@ class VoiceSessionController @Inject constructor(
         if (_uiState.value.voiceState == VoiceState.ERROR) {
             _uiState.update { it.copy(voiceState = VoiceState.IDLE, errorMessage = null) }
         }
-    }
-
-    fun clearConversation() {
-        history.clear()
-        _uiState.update { it.copy(turns = emptyList(), liveUserText = "", liveAssistantText = "", shownImage = null) }
     }
 
     /** The user closed the picture with its close button. */
@@ -352,6 +349,8 @@ class VoiceSessionController @Inject constructor(
                 if (!pausedByCall) audioPlayer?.enqueue(pcm)
                 if (_uiState.value.voiceState != VoiceState.SPEAKING) {
                     logReplyStart(lastAudioChunkAtMs)
+                    // The reply to a tool answer has arrived, so its status text is done.
+                    if (pendingToolCallIds.isEmpty()) _uiState.update { it.copy(activeTool = null) }
                     // With barge-in on the mic stays live and echo cancellation keeps the assistant's own voice out.
                     // With it off, mute so the assistant does not answer itself.
                     if (!settings.bargeInEnabled) micStreamer?.setMuted(true)
@@ -407,6 +406,7 @@ class VoiceSessionController @Inject constructor(
                 if (liveClient !== client) return
                 cancelTurnTimeout()
                 resetIdleTimeout()
+                if (pendingToolCallIds.isEmpty()) _uiState.update { it.copy(activeTool = null) }
                 finalizeTurnIfAny()
                 // The player fires onPlaybackIdle once the track is flushed, which unmutes and returns to LISTENING.
                 audioPlayer?.clearQueueForInterruption()
@@ -422,7 +422,11 @@ class VoiceSessionController @Inject constructor(
                 toolCallAtMs = SystemClock.elapsedRealtime()
                 Log.i(TAG, "tool call after ${sinceMark(speechEndedAtMs, toolCallAtMs)} ms of model thinking")
                 val batch = ToolBatch(fresh.map { it.id }).also { toolBatches.add(it) }
-                val label = if (fresh.all { it.name == ImageTool.NAME }) IMAGE_LABEL else SEARCHING_LABEL
+                val label = when {
+                    fresh.all { it.name == ImageTool.NAME } -> IMAGE_LABEL
+                    fresh.all { it.name == DateTimeTool.NAME } -> FETCHING_LABEL
+                    else -> SEARCHING_LABEL
+                }
                 _uiState.update { it.copy(activeTool = label) }
                 fresh.forEach { call ->
                     val job = toolScope?.launch {
@@ -618,6 +622,7 @@ class VoiceSessionController @Inject constructor(
 
     private suspend fun runTool(call: FunctionCall): String {
         if (call.name == ImageTool.NAME) return runImageTool(call)
+        if (call.name == DateTimeTool.NAME) return DateTimeTool.answer()
         if (call.name != KnowledgeTool.NAME) {
             return "status=unknown_tool\nThere is no tool named ${call.name}. Do not call it again; " +
                 "tell the user you cannot do that with the tools you have."
@@ -683,7 +688,8 @@ class VoiceSessionController @Inject constructor(
         // The reply watchdog starts only after the last response is actually sent.
         if (accepted) toolAnsweredAtMs = SystemClock.elapsedRealtime()
         if (accepted && pendingToolCallIds.isEmpty()) startTurnTimeout()
-        if (pendingToolCallIds.isEmpty()) _uiState.update { it.copy(activeTool = null) }
+        // After an accepted answer the status text stays until the reply starts, or a quick tool would never be seen.
+        if (!accepted && pendingToolCallIds.isEmpty()) _uiState.update { it.copy(activeTool = null) }
     }
 
     private fun cancelPendingToolCalls() {
@@ -760,7 +766,7 @@ class VoiceSessionController @Inject constructor(
         // reply is coming. Quietly resume listening instead of killing the session.
         if (userTextBuffer.isBlank()) {
             resetSpeechDetection()
-            _uiState.update { it.copy(voiceState = VoiceState.LISTENING) }
+            _uiState.update { it.copy(voiceState = VoiceState.LISTENING, activeTool = null) }
             return
         }
         Log.w(TAG, "Turn timed out after ${TURN_RESPONSE_TIMEOUT_MS}ms with no server response")

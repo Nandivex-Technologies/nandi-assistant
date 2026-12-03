@@ -21,6 +21,7 @@ object PromptComposer {
     const val MAX_IMAGES_LISTED = 25
     private const val TOOL = "search_knowledge_base"
     private const val IMAGE_TOOL = "show_image"
+    private const val DATE_TIME_TOOL = "get_date_time"
     private const val DEFAULT_PERSONA = "You answer questions from the knowledge base you can search."
 
     fun compose(
@@ -51,6 +52,7 @@ object PromptComposer {
                 append("a few words for what it should show, then say one short sentence. Never say you are showing a picture ")
                 append("unless it returned status=shown. If it returns no_image, say you do not have that picture.\n")
             }
+            append("- For the current date, day or time, call $DATE_TIME_TOOL and answer from what it returns. No search is needed.\n")
             append("- Greetings and small talk are fine without a search.\n")
             append("- You are heard, not read. Use natural sentences with no markdown, symbols or web addresses.")
         }
