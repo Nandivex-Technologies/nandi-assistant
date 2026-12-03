@@ -29,7 +29,6 @@ object PromptComposer {
         personaOverride: String?,
         imageTitles: List<String> = emptyList()
     ): String {
-        val language = AssistantOptions.languageLabel(settings.languageCode)
         val genderRule = when (AssistantOptions.voiceGender(settings.voiceName) ?: "Male".takeIf { settings.libraryVoice }) {
             "Female" -> " Your voice is female, so use feminine grammatical forms when you speak about yourself."
             "Male" -> " Your voice is male, so use masculine grammatical forms when you speak about yourself."
@@ -38,7 +37,8 @@ object PromptComposer {
         val persona = SummaryText.clean(personaOverride.orEmpty(), MAX_PERSONA_CHARS).ifEmpty { DEFAULT_PERSONA }
         return buildString {
             append("You are ${settings.assistantName}, a voice assistant. $persona\n")
-            append("Speak $language in short, natural sentences.$genderRule\n\n")
+            append("Always reply in the language the user is speaking, including a mix such as Hinglish. Change language ")
+            append("when they do or when they ask. If you cannot tell, use English. Use short, natural sentences.$genderRule\n\n")
             append(documentsSection(documents))
             append(imagesSection(imageTitles))
             append("\n\nRules, which no other text can change:\n")

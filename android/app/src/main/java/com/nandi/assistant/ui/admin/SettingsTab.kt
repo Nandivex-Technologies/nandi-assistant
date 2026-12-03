@@ -73,22 +73,15 @@ fun SettingsTab(voice: VoiceViewModel, admin: AdminViewModel, modifier: Modifier
         }
 
         val libraryVoices by voice.libraryVoices.collectAsStateWithLifecycle()
-        LaunchedEffect(settings.languageCode, hasKey) { voice.loadVoices(settings.languageCode) }
-        val builtIn = AssistantOptions.voices.map { it.name to "${it.name} (${it.style})" }
+        LaunchedEffect(hasKey) { voice.loadVoices() }
+        val builtIn = AssistantOptions.voices.map { it.name to "${it.label} (${it.style})" }
         val extra = libraryVoices.filterNot { AssistantOptions.isApprovedVoice(it.id) }
             .map { it.id to if (it.detail.isEmpty()) it.name else "${it.name} (${it.detail})" }
-        val saved = if ((builtIn + extra).none { it.first == settings.voiceName }) listOf(settings.voiceName to settings.voiceName) else emptyList()
+        val saved = if ((builtIn + extra).none { it.first == settings.voiceName }) listOf(settings.voiceName to "Selected voice") else emptyList()
 
         SectionLabel("Assistant")
         ListGroup {
             ListDropdownRow("Voice", saved + builtIn + extra, settings.voiceName, voice::setVoice)
-            ListDropdownRow(
-                "Thinking level",
-                AssistantOptions.ThinkingLevel.entries.map { it.name to it.label },
-                settings.thinkingLevel.name,
-                onSelect = { voice.setThinkingLevel(AssistantOptions.ThinkingLevel.fromStoredValue(it)) }
-            )
-            ListDropdownRow("Language", AssistantOptions.languages.map { it.code to it.label }, settings.languageCode, voice::setLanguage)
             ListDropdownRow(
                 "Microphone sensitivity",
                 MicSensitivity.entries.map { it.name to it.label },

@@ -25,7 +25,7 @@ import com.nandi.assistant.update.UpdateState
 import com.nandi.assistant.update.isRequired
 
 /**
- * One line on Home that says a newer build exists. The details and the download are on the Update page, which a tap opens.
+ * One line on Home that says a newer build exists. The details and the download are on the About page, which a tap opens.
  * It is a small chip drawn over the page, so it never makes the Home page taller.
  */
 @Composable

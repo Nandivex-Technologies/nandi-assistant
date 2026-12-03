@@ -66,13 +66,6 @@ object NandiIcons {
         )
     }
 
-    val SystemUpdate by lazy {
-        icon(
-            "SystemUpdate",
-            "M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14zm-4-2h-2v-4H8l4-5 4 5h-3z"
-        )
-    }
-
     val Close by lazy {
         icon("Close", "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z")
     }
@@ -106,6 +99,10 @@ object NandiIcons {
     }
 
     val Home by lazy { icon("Home", "M12 5.69l5 4.5V18h-2v-6H9v6H7v-7.81l5-4.5M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z") }
+
+    val Person by lazy {
+        icon("Person", "M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z")
+    }
 
     val Info by lazy {
         icon(

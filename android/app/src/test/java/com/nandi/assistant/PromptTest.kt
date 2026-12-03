@@ -108,10 +108,9 @@ class PromptTest {
         assertFalse(prompt.contains("knowledge base you can search"))
     }
 
-    @Test fun languageAndVoiceShapeTheFixedPart() {
-        val hindi = settings.copy(languageCode = "hi-IN", voiceName = "Charon")
-        val prompt = PromptComposer.compose(hindi, emptyList(), null)
-        assertTrue(prompt.contains("Hindi"))
+    @Test fun theReplyFollowsTheUsersLanguageAndTheVoiceGender() {
+        val prompt = PromptComposer.compose(settings.copy(voiceName = "Charon"), emptyList(), null)
+        assertTrue(prompt.contains("reply in the language the user is speaking"))
         assertTrue(prompt.contains("masculine"))
     }
 

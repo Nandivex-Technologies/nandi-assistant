@@ -28,12 +28,7 @@ object KnowledgeTool {
                 .put("required", JSONArray().put("query"))
         )
 
-    /** With background thinking on, Gemini 4 Live accepts only non-blocking tools. */
-    fun declarations(nonBlocking: Boolean = false): JSONArray {
-        val tools = listOf(declaration(), ImageTool.declaration())
-        if (nonBlocking) tools.forEach { it.put("behavior", "NON_BLOCKING") }
-        return JSONArray(tools)
-    }
+    fun declarations(): JSONArray = JSONArray().put(declaration()).put(ImageTool.declaration())
 }
 
 /** Shows one of the pictures the admin added on the screen. */

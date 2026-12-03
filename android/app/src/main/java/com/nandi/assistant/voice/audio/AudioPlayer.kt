@@ -5,6 +5,7 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import com.nandi.assistant.voice.live.GeminiLiveClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +16,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Plays back the mono 24kHz PCM16 audio chunks streamed from Gemini Live, in the
@@ -27,7 +29,9 @@ class AudioPlayer(
      *  the true "the assistant has stopped talking" signal, e.g. for unmuting the mic. */
     private val onPlaybackIdle: () -> Unit = {},
     /** A write failure or an undrained playback head is a failed reply, not normal idleness. */
-    private val onPlaybackFailure: (String) -> Unit = {}
+    private val onPlaybackFailure: (String) -> Unit = {},
+    /** The first audio of a reply reached the speaker queue, this many ms after [markReplyStart]'s time. */
+    private val onReplyPlaybackStarted: (Long) -> Unit = {}
 ) {
     private companion object {
         /** Cushion built up before (re-)starting playback of a burst. Starts low for the lowest
@@ -73,6 +77,8 @@ class AudioPlayer(
      *  pause (the idle-gap check below fires on those too, for re-buffering purposes). */
     private val turnCompleteRequested = AtomicBoolean(false)
     private val playbackFailed = AtomicBoolean(false)
+    /** When the reply now being waited for first arrived, or 0 when none is. For the latency log only. */
+    private val replyArrivedAtMs = AtomicLong(0L)
     @Volatile private var totalFramesWritten = 0L
     // [onPlaybackAmplitude]/[onPlaybackIdle] are consumed by the session controller, which mutates plain
     // (unsynchronized) fields on the assumption it's only ever called from the main thread. The
@@ -170,6 +176,11 @@ class AudioPlayer(
                     return false
                 }
                 if (playbackFailed.get()) return false
+                val arrivedAt = replyArrivedAtMs.getAndSet(0L)
+                if (arrivedAt != 0L) {
+                    val waited = SystemClock.elapsedRealtime() - arrivedAt
+                    mainHandler.post { onReplyPlaybackStarted(waited) }
+                }
                 val amplitude = rmsAmplitude(chunk)
                 mainHandler.post { onPlaybackAmplitude(amplitude) }
                 return true
@@ -326,6 +337,11 @@ class AudioPlayer(
     fun notifyTurnComplete() {
         turnCompleteRequested.set(true)
         queue.trySend(QueuedAudio(ByteArray(0)))
+    }
+
+    /** Call before queueing the first chunk of a reply, with the time it arrived. */
+    fun markReplyStart(arrivedAtMs: Long) {
+        replyArrivedAtMs.set(arrivedAtMs)
     }
 
     /** Queues a chunk of PCM16 mono audio at 24kHz for playback. */

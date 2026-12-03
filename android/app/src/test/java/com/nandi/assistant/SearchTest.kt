@@ -145,6 +145,20 @@ class SearchTest {
         assertEquals(SearchMode.KEYWORD_ONLY, outcome!!.mode)
     }
 
+    @Test fun aFirmKeywordMatchDoesNotWaitOutASlowEmbedding() = runBlocking {
+        addDocument("Travel", "The food allowance is 1200 rupees." to 0)
+        val started = System.currentTimeMillis()
+        val outcome = searcher(FakeEmbedder { delay(60_000); axis(0) }).find("food allowance")
+        assertTrue(System.currentTimeMillis() - started < 5_000)
+        assertEquals(SearchMode.KEYWORD_ONLY, outcome!!.mode)
+    }
+
+    @Test fun withoutAKeywordMatchASlowEmbeddingKeepsItsFullTime() = runBlocking {
+        addDocument("Policy", "Employees get twenty four days off each year." to 0)
+        val outcome = searcher(FakeEmbedder { delay(3_500); axis(0) }).find("how much vacation")
+        assertEquals(SearchMode.HYBRID, outcome!!.mode)
+    }
+
     @Test fun farAwayVectorsAreNotMatches() = runBlocking {
         addDocument("Policy", "Employees get twenty four days off." to 0)
         // Axis 5 is orthogonal to the stored vector, so the cosine distance is 1.

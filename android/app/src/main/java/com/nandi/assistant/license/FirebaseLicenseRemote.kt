@@ -5,7 +5,9 @@ import android.os.Build
 import android.util.Log
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -13,6 +15,7 @@ import com.google.firebase.firestore.Source
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
+import org.json.JSONObject
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -37,22 +40,44 @@ class FirebaseLicenseRemote @Inject constructor(
     override var lastOwnerName: String? = null
         private set
 
+    override var lastProfile: LicenseProfile? = null
+        private set
+
     private suspend fun uid(): String? {
         val auth = FirebaseAuth.getInstance()
         return auth.currentUser?.uid ?: auth.signInAnonymously().await().user?.uid
     }
 
     /**
-     * Codes bought on the website carry validUntil, the end of the paid period (the website's payment webhook moves it
-     * forward at every renewal). Codes the owner made by hand have none and never expire. A failure to read the code is
-     * thrown to the caller, which treats it as "could not check" rather than as an expiry.
+     * Reads the phone's code into [lastProfile] and says whether its plan has run out. Codes bought on the website carry
+     * validUntil, the end of the paid period (the website's payment webhook moves it forward at every renewal). Codes
+     * without it never expire. A failure to read the code is thrown to the caller, which treats it as "could not check"
+     * rather than as an expiry.
      */
-    private suspend fun subscriptionEnded(code: String?): Boolean {
-        if (code == null) return false
+    private suspend fun subscriptionEnded(device: DocumentSnapshot): Boolean {
+        val code = device.getString("code") ?: return false
         val codeSnap = FirebaseFirestore.getInstance().collection("codes").document(code).get(Source.SERVER).await()
+        lastProfile = profileOf(code, codeSnap, device.time("activatedAt"))
         val until = codeSnap.getTimestamp("validUntil") ?: return false
         return until.toDate().time < System.currentTimeMillis()
     }
+
+    private fun profileOf(code: String, snap: DocumentSnapshot, activatedAt: Long?): LicenseProfile {
+        fun text(field: String) = (snap.get(field) as? String)?.trim()?.takeIf { it.isNotEmpty() }
+        return LicenseProfile(
+            code = code,
+            name = text("name"),
+            email = text("email"),
+            phone = text("phone"),
+            plan = text("plan"),
+            note = text("note"),
+            createdAt = snap.time("createdAt"),
+            activatedAt = activatedAt,
+            validUntil = snap.time("validUntil")
+        )
+    }
+
+    private fun DocumentSnapshot.time(field: String): Long? = (get(field) as? Timestamp)?.toDate()?.time
 
     override suspend fun check(): CheckResult = try {
         val uid = uid() ?: return CheckResult.UNREACHABLE
@@ -61,7 +86,7 @@ class FirebaseLicenseRemote @Inject constructor(
         val snapshot = ref.get(Source.SERVER).await()
         if (!snapshot.exists()) {
             CheckResult.NOT_REGISTERED
-        } else if (subscriptionEnded(snapshot.getString("code"))) {
+        } else if (subscriptionEnded(snapshot)) {
             CheckResult.EXPIRED
         } else {
             runCatching { ref.update("lastSeen", FieldValue.serverTimestamp()).await() }
@@ -90,6 +115,7 @@ class FirebaseLicenseRemote @Inject constructor(
             val until = snapshot.getTimestamp("validUntil")
             if (until != null && until.toDate().time < System.currentTimeMillis()) return@runTransaction ActivationResult.INVALID_CODE
             lastOwnerName = snapshot.getString("name")?.trim()?.takeIf { it.isNotEmpty() }
+            lastProfile = profileOf(code, snapshot, System.currentTimeMillis())
             transaction.update(codeRef, mapOf("usedBy" to uid, "usedAt" to FieldValue.serverTimestamp()))
             transaction.set(
                 deviceRef,
@@ -137,4 +163,26 @@ class SharedPrefsLicenseCache @Inject constructor(@ApplicationContext context: C
     override var ownerName: String?
         get() = prefs.getString("owner_name", null)
         set(value) { prefs.edit().putString("owner_name", value).apply() }
+
+    override var profile: LicenseProfile?
+        get() = prefs.getString("profile", null)?.let { saved ->
+            runCatching {
+                val json = JSONObject(saved)
+                fun text(key: String) = json.optString(key).takeIf { it.isNotEmpty() }
+                fun time(key: String) = if (json.has(key)) json.getLong(key) else null
+                LicenseProfile(
+                    json.getString("code"), text("name"), text("email"), text("phone"), text("plan"), text("note"),
+                    time("createdAt"), time("activatedAt"), time("validUntil")
+                )
+            }.getOrNull()
+        }
+        set(value) {
+            val json = value?.let {
+                // put() leaves out a null value, which reads back as absent.
+                JSONObject().put("code", it.code).put("name", it.name).put("email", it.email).put("phone", it.phone)
+                    .put("plan", it.plan).put("note", it.note).put("createdAt", it.createdAt)
+                    .put("activatedAt", it.activatedAt).put("validUntil", it.validUntil).toString()
+            }
+            prefs.edit().putString("profile", json).apply()
+        }
 }

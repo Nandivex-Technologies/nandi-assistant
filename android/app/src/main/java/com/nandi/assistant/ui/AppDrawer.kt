@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -24,9 +25,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -35,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nandi.assistant.R
 import com.nandi.assistant.brand.BrandConfig
+import com.nandi.assistant.license.LicenseProfile
 import com.nandi.assistant.ui.theme.NandiAccent
 import com.nandi.assistant.ui.theme.NandiOutline
 import com.nandi.assistant.ui.theme.NandiSelectedBg
@@ -47,9 +55,10 @@ enum class NavPage(val label: String, val icon: ImageVector) {
     HOME("Home", NandiIcons.Home),
     KNOWLEDGE("Knowledge", NandiIcons.DocumentOutline),
     SETTINGS("Settings", NandiIcons.Settings),
-    UPDATE("Update", NandiIcons.SystemUpdate),
     LEGAL("Privacy & Terms", NandiIcons.Lock),
-    ABOUT("About", NandiIcons.Info)
+    ABOUT("About", NandiIcons.Info),
+    /** Opened from the owner's card at the bottom of the menu. */
+    PROFILE("Profile", NandiIcons.Person)
 }
 
 /** Height of the slim bar at the top of every page. */
@@ -57,30 +66,96 @@ val AppTopBarHeight = 56.dp
 
 private val RowHeight = 44.dp
 
-/** The left menu: app mark and name on top, then pages grouped under small captions. */
+/** The left menu: app mark and name on top, pages grouped under small captions, and the owner's profile at the bottom. */
 @Composable
 fun AppDrawerContent(
     selected: NavPage,
     assistantName: String,
     updateBadge: Boolean,
+    drawerOpen: Boolean,
+    profile: LicenseProfile?,
+    ownerName: String?,
     onSelect: (NavPage) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 18.dp)) {
+    Column(modifier.fillMaxHeight().padding(horizontal = 14.dp, vertical = 18.dp)) {
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         DrawerHeader(assistantName)
         Spacer(Modifier.height(20.dp))
-        NavPage.entries.forEach { page ->
+        NavPage.entries.filter { it != NavPage.PROFILE }.forEach { page ->
             // Small captions group the working pages, the preferences and the app info.
             when (page) {
                 NavPage.HOME -> Unit
                 NavPage.KNOWLEDGE -> NavSection("Workspace")
                 NavPage.SETTINGS -> NavSection("Preferences")
-                NavPage.UPDATE -> NavSection("App")
+                NavPage.LEGAL -> NavSection("App")
                 else -> Unit
             }
-            NavRow(page, page == selected, badge = page == NavPage.UPDATE && updateBadge) { onSelect(page) }
+            NavRow(page, page == selected, badge = page == NavPage.ABOUT && updateBadge) { onSelect(page) }
         }
     }
+    AccountFooter(profile, ownerName, drawerOpen) { onSelect(NavPage.PROFILE) }
+    }
+}
+
+/**
+ * The owner's card at the foot of the menu, like the account card on the NandiVex platform: tapping it opens a small
+ * menu above it with the details and the way to the Profile page.
+ */
+@Composable
+private fun AccountFooter(profile: LicenseProfile?, ownerName: String?, drawerOpen: Boolean, onOpenProfile: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    LaunchedEffect(drawerOpen) { if (!drawerOpen) open = false }
+    val name = profile?.name ?: ownerName
+    // "left" is dropped here so the plan and the days fit on the card's one line.
+    val line = profile?.let { "${it.planName} · ${it.timeLeft(System.currentTimeMillis()).removeSuffix(" left")}" } ?: "Plan and account"
+    val shape = RoundedCornerShape(16.dp)
+    val card = Modifier.fillMaxWidth().clip(shape).background(NandiSurfaceElevated, shape).border(BorderStroke(1.dp, NandiOutline), shape)
+
+    Spacer(Modifier.height(10.dp))
+    if (open) {
+        Column(card.padding(8.dp)) {
+            Row(Modifier.padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                ProfileAvatar(name, 44)
+                Spacer(Modifier.size(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(name ?: "Profile", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    profile?.contactEmail?.let {
+                        Text(it, fontSize = 12.sp, color = NandiTextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    profile?.let {
+                        Text(
+                            it.planName.uppercase(), color = NandiAccent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(top = 4.dp)
+                                .background(NandiAccent.copy(alpha = 0.14f), CircleShape).padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            NavRow(NavPage.PROFILE, selected = false, badge = false) {
+                open = false
+                onOpenProfile()
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+    Row(card.clickable { open = !open }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        ProfileAvatar(name, 38)
+        Spacer(Modifier.size(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(name ?: "Profile", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(line, fontSize = 12.sp, color = NandiTextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(
+            NandiIcons.ChevronRight, contentDescription = if (open) "Close account menu" else "Open account menu",
+            tint = NandiTextMuted, modifier = Modifier.size(20.dp).rotate(if (open) 90f else -90f)
+        )
+    }
+    Text(
+        "© ${BrandConfig.COMPANY_NAME}", fontSize = 11.sp, color = NandiTextMuted,
+        modifier = Modifier.padding(start = 12.dp, top = 8.dp)
+    )
 }
 
 @Composable

@@ -9,6 +9,8 @@ data class VoiceUiState(
     val voiceState: VoiceState = VoiceState.IDLE,
     val errorMessage: String? = null,
     val isMicMuted: Boolean = false,
+    /** The mic is already capturing while the session is still connecting, so the user may start speaking. */
+    val canSpeakEarly: Boolean = false,
     /** Short label of the tool the model is running right now, or null. */
     val activeTool: String? = null,
     /** Transcript of the exchange in progress. */

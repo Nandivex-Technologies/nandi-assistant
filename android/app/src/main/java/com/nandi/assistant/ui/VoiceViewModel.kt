@@ -6,6 +6,7 @@ import com.nandi.assistant.knowledge.embedding.GeminiEmbedder
 import com.nandi.assistant.knowledge.embedding.KeyCheck
 import com.nandi.assistant.license.ActivationResult
 import com.nandi.assistant.license.LicenseManager
+import com.nandi.assistant.license.LicenseProfile
 import com.nandi.assistant.license.LicenseState
 import com.nandi.assistant.settings.ApiKeyFormat
 import com.nandi.assistant.settings.ApiKeyStore
@@ -48,11 +49,11 @@ class VoiceViewModel @Inject constructor(
 
     private val _libraryVoices = MutableStateFlow<List<LibraryVoice>>(emptyList())
 
-    /** Extra male voices from Google for the chosen language; empty until [loadVoices] finds some. */
+    /** Extra male voices from the online library; empty until [loadVoices] finds some. */
     val libraryVoices: StateFlow<List<LibraryVoice>> = _libraryVoices.asStateFlow()
 
-    fun loadVoices(languageCode: String) {
-        viewModelScope.launch { _libraryVoices.value = voiceLibrary.maleVoices(languageCode) }
+    fun loadVoices() {
+        viewModelScope.launch { _libraryVoices.value = voiceLibrary.maleVoices() }
     }
 
     val uiState = controller.uiState
@@ -62,6 +63,8 @@ class VoiceViewModel @Inject constructor(
     val license: StateFlow<LicenseState> = licenseManager.state
     /** The buyer's name from the activation code, or null for phones activated without one. */
     val ownerName: StateFlow<String?> = licenseManager.ownerName
+    /** Owner and plan details from the activation code, or null before they were first read. */
+    val profile: StateFlow<LicenseProfile?> = licenseManager.profile
     val hasKey: StateFlow<Boolean> = apiKeyStore.hasKey
     val settings: StateFlow<AssistantSettings> = settingsStore.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AssistantSettings())
@@ -107,7 +110,7 @@ class VoiceViewModel @Inject constructor(
         if (updates.state.value is UpdateState.Ready) updates.install() else updates.download()
     }
 
-    /** The "Check for updates" button on the Update page. */
+    /** The "Check for updates" button on the About page. */
     fun onCheckUpdates() {
         viewModelScope.launch { updates.check(force = true) }
     }
@@ -155,8 +158,6 @@ class VoiceViewModel @Inject constructor(
         if (AssistantOptions.isApprovedVoice(name)) settingsStore.setVoice(name)
         else if (_libraryVoices.value.any { it.id == name }) settingsStore.setLibraryVoice(name)
     }
-    fun setThinkingLevel(level: AssistantOptions.ThinkingLevel) = update { settingsStore.setThinkingLevel(level) }
-    fun setLanguage(code: String) = update { settingsStore.setLanguage(code) }
     fun setLiveModel(id: String) = update { settingsStore.setLiveModel(id) }
     fun setMicSensitivity(value: MicSensitivity) = update { settingsStore.setMicSensitivity(value) }
     fun setBargeIn(enabled: Boolean) = update { settingsStore.setBargeIn(enabled) }
