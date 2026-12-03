@@ -1,5 +1,8 @@
 package com.nandi.assistant
 
+import com.nandi.assistant.settings.AssistantOptions
+import com.nandi.assistant.voice.live.LibraryVoice
+import com.nandi.assistant.voice.live.VoiceLibrary
 import com.nandi.assistant.settings.AssistantSettings
 import com.nandi.assistant.voice.live.HistoryTurn
 import com.nandi.assistant.voice.live.LiveEvent
@@ -41,6 +44,37 @@ class LiveProtocolTest {
         assertEquals("search_knowledge_base", tools.getJSONObject(0).getString("name"))
         assertEquals("show_image", tools.getJSONObject(1).getString("name"))
         assertFalse(setup.getJSONObject("sessionResumption").has("handle"))
+    }
+
+    @Test
+    fun fastThinkingKeepsToolsBlocking() {
+        val setup = LiveProtocol.buildSetupMessage("m", "p", AssistantSettings(), resumeHandle = null).getJSONObject("setup")
+        assertEquals("MINIMAL", setup.getJSONObject("generationConfig").getJSONObject("thinkingConfig").getString("thinkingLevel"))
+        assertFalse(setup.getJSONArray("tools").getJSONObject(0).getJSONArray("functionDeclarations").getJSONObject(0).has("behavior"))
+    }
+
+    @Test
+    fun deeperThinkingSendsTheLevelAndNonBlockingTools() {
+        val settings = AssistantSettings(thinkingLevel = AssistantOptions.ThinkingLevel.HIGH)
+        val setup = LiveProtocol.buildSetupMessage("m", "p", settings, resumeHandle = null).getJSONObject("setup")
+        assertEquals("HIGH", setup.getJSONObject("generationConfig").getJSONObject("thinkingConfig").getString("thinkingLevel"))
+        val tools = setup.getJSONArray("tools").getJSONObject(0).getJSONArray("functionDeclarations")
+        for (i in 0 until tools.length()) assertEquals("NON_BLOCKING", tools.getJSONObject(i).getString("behavior"))
+    }
+
+    @Test
+    fun aTurnThatIsStillInProgressDoesNotEndTheExchange() {
+        val busy = LiveProtocol.parseServerMessage("""{"serverContent":{"turnComplete":true,"interactionStatus":"IN_PROGRESS"}}""")
+        assertEquals(listOf(LiveEvent.StillThinking), busy)
+        val done = LiveProtocol.parseServerMessage("""{"serverContent":{"turnComplete":true,"interactionStatus":"IDLE"}}""")
+        assertEquals(listOf(LiveEvent.TurnComplete), done)
+    }
+
+    @Test
+    fun onlyMaleLibraryVoicesAreKept() {
+        val body = """{"voices":[{"id":"a","gender":"male","display_name":"Arun","accent":"Indian"},{"id":"b","gender":"female"}]}"""
+        assertEquals(listOf(LibraryVoice("a", "Arun", "Indian")), VoiceLibrary.parse(body))
+        assertEquals(emptyList<LibraryVoice>(), VoiceLibrary.parse("not json"))
     }
 
     @Test

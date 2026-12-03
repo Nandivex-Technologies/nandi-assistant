@@ -21,6 +21,9 @@ interface LiveListener {
     fun onInputTranscript(text: String) {}
     fun onOutputTranscript(text: String) {}
     fun onTurnComplete() {}
+
+    /** A spoken part ended while the model keeps thinking; the same turn continues. */
+    fun onStillThinking() {}
     fun onInterrupted() {}
 
     /** The model wants to call functions before continuing; it stays silent until every id gets a response. */

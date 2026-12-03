@@ -131,3 +131,5 @@ Naye entries neeche add hote hain. Purani lines edit mat karo.
 [2026-12-03 17:46:04 IST] [Claude] Committed and pushed all pending Nandi app work to branch feature/nandi-rebrand-activation-ui after unit tests and debug build passed.
 [2026-12-03 17:55:32 IST] [Claude] Merged nandi-assistant PR 1 (rebrand, activation flow, redesigned screens) into main after all CI checks passed.
 [2026-12-03 17:59:18 IST] [Claude] Fixed GitHub security alerts: read-only workflow permissions in android.yml and patched uuid, fast-xml-parser and websocket-driver in tools/nandi-codes.
+[2026-12-03 18:04:56 IST] [Claude] Merged nandi-assistant PR 2 (security alert fixes) into main after all CI checks passed.
+[2026-12-03 18:20:28 IST] [Claude] Switched Nandi to gemini-4-live, added a user-selectable thinking level and Google's online male voice list in Settings; unit tests and debug build passed.

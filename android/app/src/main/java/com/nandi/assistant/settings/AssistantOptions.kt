@@ -7,8 +7,7 @@ object AssistantOptions {
 
     /** Live API models the admin can choose between. Model ids are checked against the user's key at "Test key". */
     val liveModels: List<LiveModel> = listOf(
-        LiveModel("gemini-3.8-live", "Gemini 3.8 Live"),
-        LiveModel("gemini-3.1-flash-live-preview", "Gemini 3.1 Flash Live (preview)")
+        LiveModel("gemini-4-live", "Gemini 4 Live")
     )
 
     val defaultLiveModel: String = liveModels.first().id
@@ -24,6 +23,21 @@ object AssistantOptions {
     fun isApprovedTopChunks(count: Int) = count in topChunkChoices
 
     fun isApprovedLiveModel(id: String): Boolean = liveModels.any { it.id == id }
+
+    /** How long the model may think before it answers. [wireValue] is what the Live setup message carries. */
+    enum class ThinkingLevel(val label: String) {
+        MINIMAL("Fast (quickest replies)"),
+        LOW("Low (a little thinking)"),
+        MEDIUM("Medium (more careful)"),
+        HIGH("High (most careful, slowest)");
+
+        val wireValue: String get() = name
+        val thinksInBackground: Boolean get() = this != MINIMAL
+
+        companion object {
+            fun fromStoredValue(value: String?): ThinkingLevel = entries.firstOrNull { it.name == value } ?: MINIMAL
+        }
+    }
 
     data class Voice(val name: String, val gender: String, val style: String)
 

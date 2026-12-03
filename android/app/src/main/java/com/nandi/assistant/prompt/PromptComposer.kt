@@ -30,7 +30,7 @@ object PromptComposer {
         imageTitles: List<String> = emptyList()
     ): String {
         val language = AssistantOptions.languageLabel(settings.languageCode)
-        val genderRule = when (AssistantOptions.voiceGender(settings.voiceName)) {
+        val genderRule = when (AssistantOptions.voiceGender(settings.voiceName) ?: "Male".takeIf { settings.libraryVoice }) {
             "Female" -> " Your voice is female, so use feminine grammatical forms when you speak about yourself."
             "Male" -> " Your voice is male, so use masculine grammatical forms when you speak about yourself."
             else -> ""
