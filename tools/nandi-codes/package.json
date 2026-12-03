@@ -6,5 +6,9 @@
   "description": "Owner tool to create, list and remove Nandi activation codes",
   "dependencies": {
     "firebase-admin": "^13.0.0"
+  },
+  "overrides": {
+    "uuid": "^11.1.1",
+    "fast-xml-parser": "^5.12.0"
   }
 }

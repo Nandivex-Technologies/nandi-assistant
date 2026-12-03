@@ -129,3 +129,5 @@ Naye entries neeche add hote hain. Purani lines edit mat karo.
 [2026-12-01 19:45:45 IST] [Claude] Rebuilt Knowledge (documents, pictures) and Settings pages in the grouped list style: section labels, list rows, dropdown rows, switch rows and action rows.
 [2026-12-01 19:49:21 IST] [Claude] Replaced the plain dropdown menu in Settings with a modern bottom sheet (title, name with style subtitle, highlighted selected row with check mark).
 [2026-12-03 17:46:04 IST] [Claude] Committed and pushed all pending Nandi app work to branch feature/nandi-rebrand-activation-ui after unit tests and debug build passed.
+[2026-12-03 17:55:32 IST] [Claude] Merged nandi-assistant PR 1 (rebrand, activation flow, redesigned screens) into main after all CI checks passed.
+[2026-12-03 17:59:18 IST] [Claude] Fixed GitHub security alerts: read-only workflow permissions in android.yml and patched uuid, fast-xml-parser and websocket-driver in tools/nandi-codes.

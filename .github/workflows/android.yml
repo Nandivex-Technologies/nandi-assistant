@@ -7,6 +7,10 @@ on:
     paths-ignore: [track.md]
   pull_request:
 
+# The checks only read the code.
+permissions:
+  contents: read
+
 concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
