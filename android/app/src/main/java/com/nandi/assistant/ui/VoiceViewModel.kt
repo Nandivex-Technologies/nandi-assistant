@@ -9,12 +9,15 @@ import com.nandi.assistant.license.LicenseManager
 import com.nandi.assistant.license.LicenseState
 import com.nandi.assistant.settings.ApiKeyFormat
 import com.nandi.assistant.settings.ApiKeyStore
+import com.nandi.assistant.settings.AssistantOptions
 import com.nandi.assistant.settings.AssistantSettings
 import com.nandi.assistant.settings.MatchStrictness
 import com.nandi.assistant.settings.MicSensitivity
 import com.nandi.assistant.settings.SettingsStore
 import com.nandi.assistant.update.UpdateManager
 import com.nandi.assistant.update.UpdateState
+import com.nandi.assistant.voice.live.LibraryVoice
+import com.nandi.assistant.voice.live.VoiceLibrary
 import com.nandi.assistant.voice.session.VoiceSessionController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -39,8 +42,18 @@ class VoiceViewModel @Inject constructor(
     private val settingsStore: SettingsStore,
     private val embedder: GeminiEmbedder,
     private val licenseManager: LicenseManager,
-    private val updates: UpdateManager
+    private val updates: UpdateManager,
+    private val voiceLibrary: VoiceLibrary
 ) : ViewModel() {
+
+    private val _libraryVoices = MutableStateFlow<List<LibraryVoice>>(emptyList())
+
+    /** Extra male voices from Google for the chosen language; empty until [loadVoices] finds some. */
+    val libraryVoices: StateFlow<List<LibraryVoice>> = _libraryVoices.asStateFlow()
+
+    fun loadVoices(languageCode: String) {
+        viewModelScope.launch { _libraryVoices.value = voiceLibrary.maleVoices(languageCode) }
+    }
 
     val uiState = controller.uiState
     val voiceLevel = controller.voiceLevel
@@ -138,7 +151,11 @@ class VoiceViewModel @Inject constructor(
         viewModelScope.launch { _keyTest.value = KeyTest(message = embedder.checkKey().message()) }
     }
 
-    fun setVoice(name: String) = update { settingsStore.setVoice(name) }
+    fun setVoice(name: String) = update {
+        if (AssistantOptions.isApprovedVoice(name)) settingsStore.setVoice(name)
+        else if (_libraryVoices.value.any { it.id == name }) settingsStore.setLibraryVoice(name)
+    }
+    fun setThinkingLevel(level: AssistantOptions.ThinkingLevel) = update { settingsStore.setThinkingLevel(level) }
     fun setLanguage(code: String) = update { settingsStore.setLanguage(code) }
     fun setLiveModel(id: String) = update { settingsStore.setLiveModel(id) }
     fun setMicSensitivity(value: MicSensitivity) = update { settingsStore.setMicSensitivity(value) }

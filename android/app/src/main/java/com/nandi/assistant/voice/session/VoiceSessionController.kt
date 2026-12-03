@@ -71,6 +71,7 @@ class VoiceSessionController @Inject constructor(
 
         /** After the user stops talking, a reply must start within this long or the turn is failed. */
         const val TURN_RESPONSE_TIMEOUT_MS = 15_000L
+        const val THINKING_RESPONSE_TIMEOUT_MS = 45_000L
 
         /** Audio that stops arriving mid-reply for this long returns the UI to listening. */
         const val SPEAKING_STALL_MS = 10_000L
@@ -367,6 +368,14 @@ class VoiceSessionController @Inject constructor(
                 resetIdleTimeout()
                 // Do not unmute yet: the player still has queued audio, and unmuting now would let the mic hear the
                 // tail of the reply. The player's onPlaybackIdle does the real unmute.
+                audioPlayer?.notifyTurnComplete()
+            }
+
+            override fun onStillThinking() {
+                if (liveClient !== client) return
+                cancelTurnTimeout()
+                resetIdleTimeout()
+                // Not saved yet: the rest of this answer is still coming. What was already spoken drains normally.
                 audioPlayer?.notifyTurnComplete()
             }
 
@@ -688,10 +697,13 @@ class VoiceSessionController @Inject constructor(
     private fun startTurnTimeout() {
         turnTimeoutJob?.cancel()
         turnTimeoutJob = scope.launch {
-            delay(TURN_RESPONSE_TIMEOUT_MS)
+            delay(responseTimeoutMs())
             onTurnTimedOut()
         }
     }
+
+    private fun responseTimeoutMs(): Long =
+        if (settings.thinkingLevel.thinksInBackground) THINKING_RESPONSE_TIMEOUT_MS else TURN_RESPONSE_TIMEOUT_MS
 
     private fun cancelTurnTimeout() {
         turnTimeoutJob?.cancel()
@@ -708,7 +720,7 @@ class VoiceSessionController @Inject constructor(
             _uiState.update { it.copy(voiceState = VoiceState.LISTENING) }
             return
         }
-        Log.w(TAG, "Turn timed out after ${TURN_RESPONSE_TIMEOUT_MS}ms with no server response")
+        Log.w(TAG, "Turn timed out after ${responseTimeoutMs()}ms with no server response")
         releaseResources()
         _uiState.update {
             it.copy(voiceState = VoiceState.ERROR, errorMessage = "The assistant didn't respond in time. Please try again.")

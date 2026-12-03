@@ -57,7 +57,7 @@ When a document is added, its text is sent to Gemini to be formatted and embedde
 
 ## Branding
 
-The assistant is called Nandi and speaks with a female voice only. The name, company and credit line are in `BrandConfig.kt`. The launcher icon and the Home screen use the Nirman Labs emblem (`res/drawable-nodpi/nirman_emblem.png` and `ic_launcher_foreground.png`). To brand the app for another client, change `BrandConfig.kt`, replace those two images and set the colour in `res/values/colors.xml`.
+The assistant is called Nandi and speaks with a male voice only. The name, company and credit line are in `BrandConfig.kt`. The launcher icon and the Home screen use the Nirman Labs emblem (`res/drawable-nodpi/nirman_emblem.png` and `ic_launcher_foreground.png`). To brand the app for another client, change `BrandConfig.kt`, replace those two images and set the colour in `res/values/colors.xml`.
 
 ## Credits and licence
 

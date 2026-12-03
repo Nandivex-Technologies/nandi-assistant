@@ -29,7 +29,10 @@ data class AssistantSettings(
     val telemetryEnabled: Boolean = false,
     val topChunks: Int = AssistantOptions.defaultTopChunks,
     val matchStrictness: MatchStrictness = MatchStrictness.BALANCED,
-    val nearbySections: Boolean = true
+    val nearbySections: Boolean = true,
+    val thinkingLevel: AssistantOptions.ThinkingLevel = AssistantOptions.ThinkingLevel.MINIMAL,
+    /** True when [voiceName] was picked from Google's online voice library, which is only asked for male voices. */
+    val libraryVoice: Boolean = false
 ) {
     companion object {
         const val DEFAULT_ASSISTANT_NAME = BrandConfig.ASSISTANT_NAME
@@ -47,6 +50,8 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
 
     private object Keys {
         val voice = stringPreferencesKey("voice_name")
+        val libraryVoice = booleanPreferencesKey("voice_from_library")
+        val thinking = stringPreferencesKey("thinking_level")
         val language = stringPreferencesKey("language_code")
         val model = stringPreferencesKey("live_model")
         val mic = stringPreferencesKey("mic_sensitivity")
@@ -62,10 +67,13 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .map { prefs ->
             val defaults = AssistantSettings()
+            val fromLibrary = prefs[Keys.libraryVoice] == true && !prefs[Keys.voice].isNullOrBlank()
             AssistantSettings(
                 // The name is part of the brand and is not changed inside the app.
                 assistantName = defaults.assistantName,
-                voiceName = prefs[Keys.voice]?.takeIf(AssistantOptions::isApprovedVoice) ?: defaults.voiceName,
+                voiceName = prefs[Keys.voice]?.takeIf { fromLibrary || AssistantOptions.isApprovedVoice(it) } ?: defaults.voiceName,
+                libraryVoice = fromLibrary,
+                thinkingLevel = AssistantOptions.ThinkingLevel.fromStoredValue(prefs[Keys.thinking]),
                 languageCode = prefs[Keys.language]?.takeIf(AssistantOptions::isApprovedLanguage) ?: defaults.languageCode,
                 liveModel = prefs[Keys.model]?.takeIf(AssistantOptions::isApprovedLiveModel) ?: defaults.liveModel,
                 micSensitivity = MicSensitivity.fromStoredValue(prefs[Keys.mic]),
@@ -80,7 +88,22 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
 
 
     suspend fun setVoice(voiceName: String) {
-        if (AssistantOptions.isApprovedVoice(voiceName)) context.settingsDataStore.edit { it[Keys.voice] = voiceName }
+        if (AssistantOptions.isApprovedVoice(voiceName)) context.settingsDataStore.edit {
+            it[Keys.voice] = voiceName
+            it[Keys.libraryVoice] = false
+        }
+    }
+
+    /** For a voice that came from the online library, which the built-in list cannot check. */
+    suspend fun setLibraryVoice(voiceId: String) {
+        if (voiceId.isNotBlank()) context.settingsDataStore.edit {
+            it[Keys.voice] = voiceId
+            it[Keys.libraryVoice] = true
+        }
+    }
+
+    suspend fun setThinkingLevel(level: AssistantOptions.ThinkingLevel) {
+        context.settingsDataStore.edit { it[Keys.thinking] = level.name }
     }
 
     suspend fun setLanguage(code: String) {
