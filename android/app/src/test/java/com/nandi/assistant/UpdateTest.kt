@@ -12,7 +12,7 @@ class UpdateTest {
     private val hash = "a".repeat(64)
 
     private fun feed(extra: String = "", version: String = "1.2.3", sha: String = hash) =
-        """{"version":"$version","notes":"Faster answers.","apkUrl":"https://d2rqvri6z03d73.cloudfront.net/apk/nandi-$version.apk","apkBytes":1000,"sha256":"$sha"$extra}"""
+        """{"version":"$version","notes":"Faster answers.","apkUrl":"https://updates.nandivex.com/apk/nandi-$version.apk","apkBytes":1000,"sha256":"$sha"$extra}"""
 
     @Test fun versionNamesBecomeVersionCodes() {
         assertEquals(10203, AppVersion.codeOf("1.2.3"))

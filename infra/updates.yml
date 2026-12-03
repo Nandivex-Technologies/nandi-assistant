@@ -17,6 +17,24 @@ Parameters:
   GitHubOidcProviderArn:
     Type: String
     Description: ARN of the existing token.actions.githubusercontent.com identity provider in this account.
+  DomainName:
+    Type: String
+    Default: ''
+    Description: Own domain for the update server, such as updates.nandivex.com. Empty uses only the CloudFront address.
+  CertificateArn:
+    Type: String
+    Default: ''
+    Description: ARN of an issued ACM certificate in us-east-1 for DomainName. Needed when DomainName is set.
+
+Conditions:
+  HasDomain: !Not [!Equals [!Ref DomainName, '']]
+
+Rules:
+  DomainNeedsCertificate:
+    RuleCondition: !Not [!Equals [!Ref DomainName, '']]
+    Assertions:
+      - Assert: !Not [!Equals [!Ref CertificateArn, '']]
+        AssertDescription: Set CertificateArn together with DomainName.
 
 Resources:
   Bucket:
@@ -53,6 +71,13 @@ Resources:
         Comment: Nandi app updates
         HttpVersion: http2and3
         PriceClass: PriceClass_All
+        Aliases: !If [HasDomain, [!Ref DomainName], !Ref 'AWS::NoValue']
+        ViewerCertificate: !If
+          - HasDomain
+          - AcmCertificateArn: !Ref CertificateArn
+            SslSupportMethod: sni-only
+            MinimumProtocolVersion: TLSv1.2_2021
+          - !Ref 'AWS::NoValue'
         Origins:
           - Id: updates
             DomainName: !GetAtt Bucket.RegionalDomainName
@@ -125,7 +150,10 @@ Resources:
 
 Outputs:
   UpdatesUrl:
-    Value: !Sub https://${Distribution.DomainName}
+    Value: !If [HasDomain, !Sub 'https://${DomainName}', !Sub 'https://${Distribution.DomainName}']
+  DistributionDomain:
+    Description: The CloudFront address. DomainName needs a CNAME record that points here.
+    Value: !GetAtt Distribution.DomainName
   BucketName:
     Value: !Ref Bucket
   PublishRoleArn:
