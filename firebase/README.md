@@ -1,21 +1,21 @@
 # Phone licence for Nandi
 
-The app only works on phones that the owner has approved with a one-time activation code. The person using the app only types the code. There is no login inside the app. The owner makes and removes codes on a web page.
+The app only works on phones that the owner has approved with a one-time activation code. The person using the app only types the code. There is no login inside the app. The owner makes and removes codes in the NandiVex platform.
 
-## Owner page
+## Managing codes
 
-https://nandi-assistant.web.app (source in `web/owner`). Sign in with the owner Google account, press Create, then copy the code and send it, for example on WhatsApp. The same page lists every code, the phone that used it and when it was last seen, and removes a phone (it stops at its next check) or a code.
+Sign in to the NandiVex platform as a founder, co-founder or admin and open **Products, Nandi app codes** (`/admin/nandi`). Press Create, then copy the code and send it, for example on WhatsApp. The same page lists every code, the phone that used it and when it was last seen, and removes a phone (it stops at its next check) or a code.
 
-The owner account is named in `firestore.rules` (`isOwner()`). The page itself is public, but the rules let only that account read or change codes and phones.
+The platform API talks to this project's Firestore with a service account (`NANDI_FIREBASE_SERVICE_ACCOUNT` in the platform API settings, see the platform's `.env.example`). The service account is not subject to the security rules. The rules below only decide what a phone may do.
 
 ## One time setup
 
-1. **Authentication, Sign-in method.** Anonymous (for phones) and Google (for the owner page) are on.
-2. **Firestore Database.** Created in production mode.
-3. **Deploy rules and the page** with the Firebase CLI after `firebase login`:
+1. **Authentication, Sign-in method.** Anonymous is on (for phones). Google is not needed.
+2. **Firestore Database.** Created in production mode (default database, asia-south1).
+3. **Deploy rules** with the Firebase CLI after `firebase login`:
 
    ```bash
-   firebase deploy --only firestore:rules,hosting --project nandi-assistant
+   firebase deploy --only firestore:rules --project nandi-assistant
    ```
 
 ## How it works
@@ -26,7 +26,7 @@ The owner account is named in `firestore.rules` (`isOwner()`). The page itself i
 
 ## Optional script
 
-`tools/nandi-codes` does the same from a terminal with a service account key, for projects where Google allows key creation. In this project key creation is blocked by an organization policy, so use the web page.
+`tools/nandi-codes` does the same from a terminal with a service account key.
 
 ## App Check
 

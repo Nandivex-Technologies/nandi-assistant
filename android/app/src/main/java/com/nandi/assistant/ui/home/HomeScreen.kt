@@ -64,7 +64,17 @@ import com.nandi.assistant.ui.theme.NandiTextSecondary
 import com.nandi.assistant.voice.session.VoiceState
 import kotlinx.coroutines.delay
 
-private const val GREETING = "What can I do for you today?"
+/** Good morning / afternoon / evening by the phone's clock, with the buyer's first name when the code carried one. */
+private fun timeGreeting(name: String?): String {
+    val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+    val part = when (hour) {
+        in 5..11 -> "Good morning"
+        in 12..16 -> "Good afternoon"
+        else -> "Good evening"
+    }
+    val first = name?.trim()?.substringBefore(' ')?.takeIf { it.isNotEmpty() }
+    return if (first != null) "$part, $first!" else part
+}
 
 /**
  * The home page: the assistant's name as a small caption, a big greeting (or the session
@@ -82,6 +92,7 @@ fun HomeScreen(
     val hasKey by viewModel.hasKey.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val license by viewModel.license.collectAsStateWithLifecycle()
+    val ownerName by viewModel.ownerName.collectAsStateWithLifecycle()
     val level by viewModel.voiceLevel.collectAsStateWithLifecycle()
     val update by viewModel.update.collectAsStateWithLifecycle()
     val updateRequired = update.isRequired
@@ -125,7 +136,7 @@ fun HomeScreen(
             )
             Spacer(Modifier.height(if (compact) 12.dp else 28.dp))
             when (state.voiceState) {
-                VoiceState.IDLE, VoiceState.ERROR -> BigLine(GREETING, compact)
+                VoiceState.IDLE, VoiceState.ERROR -> BigLine(timeGreeting(ownerName), compact)
                 VoiceState.CONNECTING, VoiceState.RESETTING -> BigLine("Just a moment...", compact)
                 VoiceState.LISTENING, VoiceState.PROCESSING, VoiceState.SPEAKING -> SessionTimer(sessionStartMs, compact)
             }

@@ -41,12 +41,12 @@ class LicenseTest {
 
     // ---- codes ----
 
-    @Test fun generatedCodesAreEightCharactersWithoutLookAlikes() {
+    @Test fun generatedCodesAreTwelveCharactersWithoutLookAlikes() {
         repeat(200) {
             val code = ActivationCode.generate()
-            assertEquals(8, code.length)
+            assertEquals(12, code.length)
             assertTrue(code.none { it in "01OIL" })
-            assertEquals(code, ActivationCode.normalise(code))
+            assertEquals(code, ActivationCode.normalise(ActivationCode.display(code)))
         }
     }
 
@@ -55,21 +55,23 @@ class LicenseTest {
     }
 
     @Test fun typedCodesAreNormalised() {
-        assertEquals("ABCD2345", ActivationCode.normalise("NANDI-ABCD-2345"))
-        assertEquals("ABCD2345", ActivationCode.normalise("  nandi abcd 2345 "))
-        assertEquals("ABCD2345", ActivationCode.normalise("abcd2345"))
+        assertEquals("ABCD2345WXYZ", ActivationCode.normalise("NANDI-ABCD-2345-WXYZ"))
+        assertEquals("ABCD2345WXYZ", ActivationCode.normalise("  nandi abcd 2345 wxyz "))
+        assertNull(ActivationCode.normalise("NANDI-ABCD-2345")) // too short: only the full twelve characters count
     }
 
     @Test fun badCodesAreRejected() {
         assertNull(ActivationCode.normalise(""))
         assertNull(ActivationCode.normalise("ABC"))
-        assertNull(ActivationCode.normalise("ABCD234"))
-        assertNull(ActivationCode.normalise("ABCD23456"))
-        assertNull(ActivationCode.normalise("ABCD234O"))
+        assertNull(ActivationCode.normalise("ABCD2345WXYZ")) // the NANDI prefix is required
+        assertNull(ActivationCode.normalise("NANDI-ABCD-234"))
+        assertNull(ActivationCode.normalise("NANDI-ABCD-2345-WXY"))
+        assertNull(ActivationCode.normalise("NANDI-ABCD-2345-WXYO"))
     }
 
     @Test fun codesAreShownInGroups() {
-        assertEquals("NANDI-ABCD-2345", ActivationCode.display("ABCD2345"))
+        assertEquals("NANDI-ABCD-2345-WXYZ", ActivationCode.display("ABCD2345WXYZ"))
+        assertEquals("NANDI-ABCD-23", ActivationCode.formatTyping("nandiabcd23"))
     }
 
     // ---- state ----
@@ -105,8 +107,8 @@ class LicenseTest {
     @Test fun aGoodCodeActivatesThePhone() = runBlocking {
         val license = manager()
         license.refresh()
-        assertEquals(ActivationResult.SUCCESS, license.activate("nandi-abcd-2345"))
-        assertEquals(listOf("ABCD2345"), remote.activations)
+        assertEquals(ActivationResult.SUCCESS, license.activate("nandi-abcd-2345-wxyz"))
+        assertEquals(listOf("ABCD2345WXYZ"), remote.activations)
         assertEquals(LicenseState.ACTIVE, license.state.value)
         assertTrue(cache.activated)
     }
@@ -121,7 +123,7 @@ class LicenseTest {
         remote.activation = ActivationResult.ALREADY_USED
         val license = manager()
         license.refresh()
-        assertEquals(ActivationResult.ALREADY_USED, license.activate("ABCD2345"))
+        assertEquals(ActivationResult.ALREADY_USED, license.activate("NANDI-ABCD-2345-WXYZ"))
         assertEquals(LicenseState.NEEDS_ACTIVATION, license.state.value)
         assertFalse(cache.activated)
     }
@@ -147,7 +149,7 @@ class LicenseTest {
         cache.revoked = true
         val license = manager()
         license.refresh()
-        license.activate("ABCD2345")
+        license.activate("NANDI-ABCD-2345-WXYZ")
         assertEquals(LicenseState.ACTIVE, license.state.value)
         assertFalse(cache.revoked)
     }
@@ -228,6 +230,22 @@ class LicenseTest {
         assertEquals(2, remote.checks)
         license.refresh(force = true)
         assertEquals(3, remote.checks)
+    }
+
+    @Test fun anEndedSubscriptionStopsThePhoneAndCannotRunOfflineOnTheGrace() = runBlocking {
+        remote.check = CheckResult.REGISTERED
+        val license = manager()
+        license.refresh()
+        assertEquals(LicenseState.ACTIVE, license.state.value)
+        remote.check = CheckResult.EXPIRED
+        license.refresh(force = true)
+        assertEquals(LicenseState.EXPIRED, license.state.value)
+        assertFalse(license.isAllowed)
+        remote.check = CheckResult.UNREACHABLE
+        assertNotEquals(LicenseState.ACTIVE, manager().state.value)
+        remote.check = CheckResult.REGISTERED // paid again: same code works
+        license.refresh(force = true)
+        assertEquals(LicenseState.ACTIVE, license.state.value)
     }
 
     @Test fun aRemovalIsNoticedOnTheNextRealCheck() = runBlocking {

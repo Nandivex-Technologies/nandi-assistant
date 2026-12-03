@@ -16,27 +16,27 @@ class BrandTest {
         assertEquals("Nandi", AssistantSettings().assistantName)
     }
 
-    @Test fun theCreditNamesNirmanLabs() {
-        assertEquals("Developed by Nirman Labs", BrandConfig.DEVELOPED_BY)
+    @Test fun theCreditNamesNandiVex() {
+        assertEquals("Developed by NandiVex Technologies", BrandConfig.DEVELOPED_BY)
     }
 
-    @Test fun onlyFemaleVoicesAreOffered() {
+    @Test fun onlyMaleVoicesAreOffered() {
         assertTrue(AssistantOptions.voices.isNotEmpty())
-        assertTrue(AssistantOptions.voices.all { it.gender == "Female" })
+        assertTrue(AssistantOptions.voices.all { it.gender == "Male" })
     }
 
-    @Test fun theDefaultVoiceIsFemaleAndApproved() {
+    @Test fun theDefaultVoiceIsMaleAndApproved() {
         assertTrue(AssistantOptions.isApprovedVoice(AssistantOptions.defaultVoice))
-        assertEquals("Female", AssistantOptions.voiceGender(AssistantOptions.defaultVoice))
+        assertEquals("Male", AssistantOptions.voiceGender(AssistantOptions.defaultVoice))
     }
 
-    @Test fun aMaleVoiceSavedEarlierIsNoLongerApprovedSoTheDefaultTakesOver() {
-        for (name in listOf("Algieba", "Puck", "Charon", "Orus")) assertFalse(AssistantOptions.isApprovedVoice(name))
+    @Test fun aFemaleVoiceSavedEarlierIsNoLongerApprovedSoTheDefaultTakesOver() {
+        for (name in listOf("Zephyr", "Kore", "Aoede", "Sulafat")) assertFalse(AssistantOptions.isApprovedVoice(name))
     }
 
-    @Test fun thePromptUsesTheBrandNameAndFeminineForms() {
+    @Test fun thePromptUsesTheBrandNameAndMasculineForms() {
         val prompt = PromptComposer.compose(AssistantSettings(), emptyList(), null)
         assertTrue(prompt.contains("You are Nandi"))
-        assertTrue(prompt.contains("feminine"))
+        assertTrue(prompt.contains("masculine"))
     }
 }

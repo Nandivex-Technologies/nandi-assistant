@@ -81,9 +81,12 @@ class GeminiEmbedder @Inject constructor(
         return embedSingle(queryClient, key, text, EmbeddingTask.QUERY)
     }
 
-    /** Makes one real embedding call, so a bad key, a blocked key and a missing model each get their own message. */
-    suspend fun checkKey(): KeyCheck {
-        val key = apiKeyStore.getKey() ?: return KeyCheck.InvalidKey
+    /**
+     * Makes one real embedding call, so a bad key, a blocked key and a missing model each get their own message. Pass
+     * [candidate] to test a key that is not saved yet; without it the saved key is tested.
+     */
+    suspend fun checkKey(candidate: String? = null): KeyCheck {
+        val key = candidate ?: apiKeyStore.getKey() ?: return KeyCheck.InvalidKey
         return try {
             embedSingle(queryClient, key, "ping", EmbeddingTask.QUERY)
             KeyCheck.Valid

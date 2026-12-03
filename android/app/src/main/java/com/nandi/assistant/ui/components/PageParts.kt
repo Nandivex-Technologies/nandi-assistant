@@ -22,6 +22,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -113,7 +115,8 @@ fun NandiTextField(
     isError: Boolean = false,
     supportingText: String? = null,
     visualTransformation: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
-    keyboardOptions: androidx.compose.foundation.text.KeyboardOptions = androidx.compose.foundation.text.KeyboardOptions.Default
+    keyboardOptions: androidx.compose.foundation.text.KeyboardOptions = androidx.compose.foundation.text.KeyboardOptions.Default,
+    trailingIcon: (@Composable () -> Unit)? = null
 ) {
     OutlinedTextField(
         value = value,
@@ -127,6 +130,7 @@ fun NandiTextField(
         supportingText = supportingText?.let { { Text(it) } },
         visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
+        trailingIcon = trailingIcon,
         colors = nandiTextFieldColors()
     )
 }
@@ -191,4 +195,228 @@ fun NandiDropdown(
             }
         }
     }
+}
+
+/** A field for a secret: shows dots only, with an eye button to reveal or hide what was typed. */
+@Composable
+fun NandiSecretField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier
+) {
+    var visible by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    NandiTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        placeholder = placeholder,
+        singleLine = true,
+        visualTransformation = if (visible) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+            keyboardType = androidx.compose.ui.text.input.KeyboardType.Password,
+            capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.None,
+            autoCorrectEnabled = false
+        ),
+        trailingIcon = {
+            androidx.compose.material3.IconButton(onClick = { visible = !visible }) {
+                androidx.compose.material3.Icon(
+                    if (visible) com.nandi.assistant.ui.icons.NandiIcons.VisibilityOff else com.nandi.assistant.ui.icons.NandiIcons.Visibility,
+                    contentDescription = if (visible) "Hide key" else "Show key"
+                )
+            }
+        }
+    )
+}
+
+/** One card holding several titled paragraphs, separated by thin lines. Used for policy-style text. */
+@Composable
+fun InfoCard(items: List<Pair<String, String>>, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(modifier.fillMaxWidth().clip(shape).background(NandiSurface).border(BorderStroke(1.dp, NandiOutline), shape)) {
+        items.forEachIndexed { i, (title, body) ->
+            if (i > 0) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).background(NandiOutline))
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                Text(title, color = NandiTextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(4.dp))
+                Text(body, color = NandiTextSecondary, fontSize = 13.5.sp, lineHeight = 20.sp)
+            }
+        }
+    }
+}
+
+/** A group of plain list rows in one rounded container, like the lists in a system settings page. */
+@Composable
+fun ListGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier.fillMaxWidth().clip(shape).background(NandiSurface).border(BorderStroke(1.dp, NandiOutline), shape),
+        content = content
+    )
+}
+
+/** One row of a [ListGroup]: a title on the left, then either a muted value or an arrow when it opens something. */
+@Composable
+fun ListRow(title: String, value: String? = null, showDivider: Boolean = true, onClick: (() -> Unit)? = null) {
+    Column(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = NandiTextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            if (value != null) Text(value, color = NandiTextMuted, fontSize = 14.sp)
+            if (onClick != null) {
+                androidx.compose.material3.Icon(
+                    com.nandi.assistant.ui.icons.NandiIcons.ChevronRight, contentDescription = null,
+                    tint = NandiTextMuted, modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+        if (showDivider) androidx.compose.foundation.layout.Box(Modifier.padding(start = 16.dp).fillMaxWidth().height(1.dp).background(NandiOutline))
+    }
+}
+
+/** A small capital-letter label above a [ListGroup], with an optional hint line under it. */
+@Composable
+fun SectionLabel(text: String, hint: String? = null) {
+    Column(Modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp)) {
+        Text(text.uppercase(), color = NandiTextMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp)
+        if (hint != null) {
+            Spacer(Modifier.height(4.dp))
+            Text(hint, color = NandiTextMuted, fontSize = 13.sp, lineHeight = 18.sp)
+        }
+    }
+}
+
+/** The thin line between two rows of a [ListGroup]. */
+@Composable
+fun ListDivider() {
+    androidx.compose.foundation.layout.Box(Modifier.padding(start = 16.dp).fillMaxWidth().height(1.dp).background(NandiOutline))
+}
+
+/** A row with a title, an optional hint and an on/off switch. */
+@Composable
+fun ListSwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, hint: String = "", showDivider: Boolean = true) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, color = NandiTextPrimary, fontSize = 15.sp)
+                if (hint.isNotEmpty()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(hint, color = NandiTextMuted, fontSize = 13.sp, lineHeight = 18.sp)
+                }
+            }
+            Spacer(Modifier.size(12.dp))
+            Switch(
+                checked = checked, onCheckedChange = onChange,
+                colors = SwitchDefaults.colors(
+                    checkedTrackColor = NandiAccentFill, checkedThumbColor = Color.White,
+                    uncheckedTrackColor = NandiOutline, uncheckedBorderColor = NandiOutline, uncheckedThumbColor = Color.White
+                )
+            )
+        }
+        if (showDivider) ListDivider()
+    }
+}
+
+/** A row showing the current choice on the right; tapping it opens a bottom sheet of [options] (id to label). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ListDropdownRow(
+    title: String,
+    options: List<Pair<String, String>>,
+    selectedId: String,
+    onSelect: (String) -> Unit,
+    showDivider: Boolean = true
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable { expanded = true }.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(title, color = NandiTextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            Text(
+                (options.firstOrNull { it.first == selectedId }?.second ?: selectedId).substringBefore(" ("),
+                color = NandiTextMuted, fontSize = 14.sp
+            )
+            androidx.compose.material3.Icon(
+                com.nandi.assistant.ui.icons.NandiIcons.ChevronRight, contentDescription = null,
+                tint = NandiTextMuted, modifier = Modifier.size(20.dp)
+            )
+        }
+        if (showDivider) ListDivider()
+    }
+    if (expanded) {
+        ModalBottomSheet(
+            onDismissRequest = { expanded = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = NandiSurface,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        ) {
+            Text(
+                title, color = NandiTextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp)
+            )
+            Column(
+                Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 24.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)
+            ) {
+                options.forEach { (id, text) ->
+                    val selected = id == selectedId
+                    val main = text.substringBefore(" (")
+                    val sub = if (text.contains(" (")) text.substringAfter(" (").removeSuffix(")") else ""
+                    val shape = RoundedCornerShape(14.dp)
+                    Row(
+                        Modifier.fillMaxWidth().clip(shape)
+                            .background(if (selected) NandiAccent.copy(alpha = 0.14f) else Color.Transparent)
+                            .clickable { expanded = false; onSelect(id) }
+                            .padding(horizontal = 14.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(main, color = if (selected) NandiAccent else NandiTextPrimary, fontSize = 16.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+                            if (sub.isNotEmpty()) Text(sub, color = NandiTextMuted, fontSize = 13.sp)
+                        }
+                        if (selected) {
+                            androidx.compose.material3.Icon(
+                                com.nandi.assistant.ui.icons.NandiIcons.Check, contentDescription = "Selected",
+                                tint = NandiAccent, modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A row that does something when tapped: an icon and a title in the accent colour, such as "Add document". */
+@Composable
+fun ListActionRow(
+    title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    enabled: Boolean = true,
+    color: Color = NandiAccent,
+    showDivider: Boolean = false,
+    onClick: () -> Unit
+) {
+    val tint = if (enabled) color else NandiTextMuted
+    Column(Modifier.fillMaxWidth()) {
+        if (showDivider) ListDivider()
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            androidx.compose.material3.Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.size(12.dp))
+            Text(title, color = tint, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        }
+    }
+}
+
+/** A quiet line inside a [ListGroup], for an empty list. */
+@Composable
+fun ListEmptyRow(text: String) {
+    Text(text, color = NandiTextMuted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp))
 }

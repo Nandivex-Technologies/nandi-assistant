@@ -21,13 +21,13 @@ class LiveProtocolTest {
 
     @Test
     fun setupMessageCarriesModelVoiceToolAndPrompt() {
-        val settings = AssistantSettings(voiceName = "Kore", languageCode = "hi-IN")
+        val settings = AssistantSettings(voiceName = "Charon", languageCode = "hi-IN")
         val setup = LiveProtocol.buildSetupMessage("gemini-test", "Be brief.", settings, resumeHandle = null)
             .getJSONObject("setup")
 
         assertEquals("models/gemini-test", setup.getString("model"))
         assertEquals(
-            "Kore",
+            "Charon",
             setup.getJSONObject("generationConfig").getJSONObject("speechConfig")
                 .getJSONObject("voiceConfig").getJSONObject("prebuiltVoiceConfig").getString("voiceName")
         )

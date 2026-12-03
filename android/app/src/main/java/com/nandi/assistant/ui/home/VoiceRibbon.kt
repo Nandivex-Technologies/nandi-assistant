@@ -22,10 +22,10 @@ import kotlin.math.sin
 
 /** The ribbon's gradient end colours for a state, in the Nandi blue family. */
 fun ribbonColors(voiceState: VoiceState): Pair<Color, Color> = when (voiceState) {
-    VoiceState.LISTENING -> Color(0xFF3D5AFE) to Color(0xFF00B8D4)
-    VoiceState.SPEAKING -> Color(0xFF7C4DFF) to Color(0xFFB388FF)
+    VoiceState.LISTENING -> Color(0xFF7A3CE0) to Color(0xFFC9A0FF)
+    VoiceState.SPEAKING -> Color(0xFF9B5CF0) to Color(0xFFE0C6FF)
     VoiceState.ERROR -> Color(0xFFD9650F) to Color(0xFFFFB347)
-    else -> Color(0xFF1A237E) to Color(0xFF3D5AFE)
+    else -> Color(0xFF5A24B0) to Color(0xFF7A3CE0)
 }
 
 /**

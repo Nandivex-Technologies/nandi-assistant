@@ -109,10 +109,10 @@ class PromptTest {
     }
 
     @Test fun languageAndVoiceShapeTheFixedPart() {
-        val hindi = settings.copy(languageCode = "hi-IN", voiceName = "Kore")
+        val hindi = settings.copy(languageCode = "hi-IN", voiceName = "Charon")
         val prompt = PromptComposer.compose(hindi, emptyList(), null)
         assertTrue(prompt.contains("Hindi"))
-        assertTrue(prompt.contains("feminine"))
+        assertTrue(prompt.contains("masculine"))
     }
 
     // ---- summaries ----

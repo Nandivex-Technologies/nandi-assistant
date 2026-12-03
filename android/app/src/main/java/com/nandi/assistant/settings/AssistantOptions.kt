@@ -27,25 +27,27 @@ object AssistantOptions {
 
     data class Voice(val name: String, val gender: String, val style: String)
 
-    /** The female prebuilt Gemini Live voices (https://ai.google.dev/gemini-api/docs/live-api/capabilities). Nandi speaks with a female voice, so the male ones are not offered. */
+    /** The male prebuilt Gemini Live voices (https://ai.google.dev/gemini-api/docs/live-api/capabilities). Only male voices are offered. */
     val voices: List<Voice> = listOf(
-        Voice("Zephyr", "Female", "Bright"),
-        Voice("Kore", "Female", "Firm"),
-        Voice("Autonoe", "Female", "Bright"),
-        Voice("Erinome", "Female", "Clear"),
-        Voice("Laomedeia", "Female", "Upbeat"),
-        Voice("Aoede", "Female", "Breezy"),
-        Voice("Achernar", "Female", "Soft"),
-        Voice("Gacrux", "Female", "Mature"),
-        Voice("Leda", "Female", "Youthful"),
-        Voice("Callirrhoe", "Female", "Easy-going"),
-        Voice("Despina", "Female", "Smooth"),
-        Voice("Pulcherrima", "Female", "Forward"),
-        Voice("Vindemiatrix", "Female", "Gentle"),
-        Voice("Sulafat", "Female", "Warm")
+        Voice("Puck", "Male", "Upbeat"),
+        Voice("Charon", "Male", "Informative"),
+        Voice("Fenrir", "Male", "Excitable"),
+        Voice("Orus", "Male", "Firm"),
+        Voice("Enceladus", "Male", "Breathy"),
+        Voice("Iapetus", "Male", "Clear"),
+        Voice("Umbriel", "Male", "Easy-going"),
+        Voice("Algieba", "Male", "Smooth"),
+        Voice("Algenib", "Male", "Gravelly"),
+        Voice("Rasalgethi", "Male", "Informative"),
+        Voice("Alnilam", "Male", "Firm"),
+        Voice("Schedar", "Male", "Even"),
+        Voice("Achird", "Male", "Friendly"),
+        Voice("Zubenelgenubi", "Male", "Casual"),
+        Voice("Sadachbia", "Male", "Lively"),
+        Voice("Sadaltager", "Male", "Knowledgeable")
     )
 
-    val defaultVoice: String = "Sulafat"
+    val defaultVoice: String = "Charon"
 
     fun isApprovedVoice(voiceName: String): Boolean = voices.any { it.name == voiceName }
 

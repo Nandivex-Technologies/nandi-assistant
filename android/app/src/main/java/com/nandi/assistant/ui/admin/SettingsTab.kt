@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -17,20 +16,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nandi.assistant.settings.ApiKeyFormat
 import com.nandi.assistant.settings.AssistantOptions
 import com.nandi.assistant.settings.MicSensitivity
 import com.nandi.assistant.ui.VoiceViewModel
-import com.nandi.assistant.ui.components.NandiDropdown
-import com.nandi.assistant.ui.components.NandiTextField
+import com.nandi.assistant.ui.components.ListActionRow
+import com.nandi.assistant.ui.components.ListDropdownRow
+import com.nandi.assistant.ui.components.ListGroup
+import com.nandi.assistant.ui.components.ListSwitchRow
+import com.nandi.assistant.ui.components.SectionLabel
+import com.nandi.assistant.ui.icons.NandiIcons
+import com.nandi.assistant.ui.components.NandiSecretField
 import com.nandi.assistant.ui.components.PageColumn
-import com.nandi.assistant.ui.components.SettingsHeading
 import com.nandi.assistant.ui.components.SettingsHint
-import com.nandi.assistant.ui.components.ToggleCard
 import com.nandi.assistant.ui.theme.AppButtonShape
 import com.nandi.assistant.ui.theme.NandiAccentFill
 import com.nandi.assistant.ui.theme.NandiError
@@ -42,39 +41,27 @@ fun SettingsTab(voice: VoiceViewModel, admin: AdminViewModel, modifier: Modifier
     val settings by voice.settings.collectAsStateWithLifecycle()
     val hasKey by voice.hasKey.collectAsStateWithLifecycle()
     val keyTest by voice.keyTest.collectAsStateWithLifecycle()
-    var keyInput by remember { mutableStateOf("") }
-    var keyError by remember { mutableStateOf<String?>(null) }
+    val savedKey = remember(hasKey, keyTest.message) { voice.savedKey().orEmpty() }
+    var keyInput by remember(savedKey) { mutableStateOf(savedKey) }
 
     PageColumn(modifier) {
-        SettingsHeading("Gemini API key")
-        NandiTextField(
+        SectionLabel("Gemini API key")
+        NandiSecretField(
             value = keyInput,
-            onValueChange = { keyInput = it; keyError = null },
-            placeholder = if (hasKey) "A key is saved. Paste a new one to replace it." else "Paste your key",
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            isError = keyError != null,
-            supportingText = keyError
+            onValueChange = { keyInput = it },
+            placeholder = "Paste your key"
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(10.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 shape = AppButtonShape,
                 colors = ButtonDefaults.buttonColors(containerColor = NandiAccentFill, contentColor = Color.White),
-                enabled = keyInput.isNotBlank(),
-                onClick = {
-                    keyError = when {
-                        ApiKeyFormat.clean(keyInput) == null ->
-                            "That does not look like a complete API key. Copy it again from Google AI Studio."
-                        voice.saveApiKey(keyInput) -> { keyInput = ""; null }
-                        else -> "The key looks fine, but this phone could not store it securely. Try again or restart the app."
-                    }
-                }
-            ) { Text("Save key") }
+                enabled = keyInput.isNotBlank() && keyInput.trim() != savedKey && !keyTest.running,
+                onClick = { voice.testAndSaveApiKey(keyInput) { } }
+            ) { Text(if (keyTest.running) "Checking..." else "Save") }
             if (hasKey) {
                 OutlinedButton(shape = AppButtonShape, enabled = !keyTest.running, onClick = voice::testApiKey) {
-                    Text(if (keyTest.running) "Testing..." else "Test key")
+                    Text("Test saved key")
                 }
                 OutlinedButton(shape = AppButtonShape, onClick = voice::removeApiKey) { Text("Remove", color = NandiError) }
             }
@@ -84,41 +71,41 @@ fun SettingsTab(voice: VoiceViewModel, admin: AdminViewModel, modifier: Modifier
             SettingsHint(it)
         }
 
-        SettingsHeading("Voice")
-        NandiDropdown(AssistantOptions.voices.map { it.name to "${it.name} (${it.style})" }, settings.voiceName, voice::setVoice)
-        SettingsHeading("Language")
-        NandiDropdown(AssistantOptions.languages.map { it.code to it.label }, settings.languageCode, voice::setLanguage)
-        SettingsHeading("Microphone sensitivity")
-        NandiDropdown(
-            MicSensitivity.entries.map { it.name to it.label },
-            settings.micSensitivity.name,
-            onSelect = { voice.setMicSensitivity(MicSensitivity.fromStoredValue(it)) }
-        )
+        SectionLabel("Assistant")
+        ListGroup {
+            ListDropdownRow("Voice", AssistantOptions.voices.map { it.name to "${it.name} (${it.style})" }, settings.voiceName, voice::setVoice)
+            ListDropdownRow("Language", AssistantOptions.languages.map { it.code to it.label }, settings.languageCode, voice::setLanguage)
+            ListDropdownRow(
+                "Microphone sensitivity",
+                MicSensitivity.entries.map { it.name to it.label },
+                settings.micSensitivity.name,
+                onSelect = { voice.setMicSensitivity(MicSensitivity.fromStoredValue(it)) },
+                showDivider = false
+            )
+        }
         // The model, conversation length and retrieval tuning are not shown: they stay at their stored values.
-        Spacer(Modifier.height(22.dp))
-        ToggleCard(
-            title = "Include nearby text",
-            hint = "Adds a little text from before and after each match so an answer is not cut off mid-topic.",
-            checked = settings.nearbySections,
-            onChange = voice::setNearbySections
-        )
-        Spacer(Modifier.height(10.dp))
-        ToggleCard(
-            title = "Barge-in",
-            hint = "Talk over the assistant to interrupt it. Turn off if its voice echoes back on the speaker.",
-            checked = settings.bargeInEnabled,
-            onChange = voice::setBargeIn
-        )
-        Spacer(Modifier.height(10.dp))
-        ToggleCard(
-            title = "Send crash reports",
-            hint = "Stack traces and simple counts only. Never questions, documents or the key.",
-            checked = settings.telemetryEnabled,
-            onChange = admin::setTelemetryEnabled
-        )
 
-        Spacer(Modifier.height(22.dp))
-        OutlinedButton(shape = AppButtonShape, onClick = voice::onNewConversation) { Text("Clear conversation") }
+        SectionLabel("Behaviour")
+        ListGroup {
+            ListSwitchRow(
+                "Include nearby text", settings.nearbySections, voice::setNearbySections,
+                hint = "Adds a little text from before and after each match so an answer is not cut off mid-topic."
+            )
+            ListSwitchRow(
+                "Barge-in", settings.bargeInEnabled, voice::setBargeIn,
+                hint = "Talk over the assistant to interrupt it. Turn off if its voice echoes back on the speaker."
+            )
+            ListSwitchRow(
+                "Send crash reports", settings.telemetryEnabled, admin::setTelemetryEnabled,
+                hint = "Stack traces and simple counts only. Never questions, documents or the key.",
+                showDivider = false
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
+        ListGroup {
+            ListActionRow("Clear conversation", NandiIcons.Delete, color = NandiError, onClick = voice::onNewConversation)
+        }
         Spacer(Modifier.height(24.dp))
     }
 }

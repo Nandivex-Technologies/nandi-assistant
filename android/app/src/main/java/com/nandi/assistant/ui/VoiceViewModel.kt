@@ -3,9 +3,11 @@ package com.nandi.assistant.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nandi.assistant.knowledge.embedding.GeminiEmbedder
+import com.nandi.assistant.knowledge.embedding.KeyCheck
 import com.nandi.assistant.license.ActivationResult
 import com.nandi.assistant.license.LicenseManager
 import com.nandi.assistant.license.LicenseState
+import com.nandi.assistant.settings.ApiKeyFormat
 import com.nandi.assistant.settings.ApiKeyStore
 import com.nandi.assistant.settings.AssistantSettings
 import com.nandi.assistant.settings.MatchStrictness
@@ -15,7 +17,10 @@ import com.nandi.assistant.update.UpdateManager
 import com.nandi.assistant.update.UpdateState
 import com.nandi.assistant.voice.session.VoiceSessionController
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,6 +47,8 @@ class VoiceViewModel @Inject constructor(
 
     /** Whether this phone may use the assistant. */
     val license: StateFlow<LicenseState> = licenseManager.state
+    /** The buyer's name from the activation code, or null for phones activated without one. */
+    val ownerName: StateFlow<String?> = licenseManager.ownerName
     val hasKey: StateFlow<Boolean> = apiKeyStore.hasKey
     val settings: StateFlow<AssistantSettings> = settingsStore.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AssistantSettings())
@@ -51,6 +58,20 @@ class VoiceViewModel @Inject constructor(
 
     private val _keyTest = MutableStateFlow(KeyTest())
     val keyTest: StateFlow<KeyTest> = _keyTest.asStateFlow()
+
+    init {
+        // Whenever the phone lands on the setup screen because it has no valid access, the saved Gemini key goes away,
+        // so the next person starts clean. Checking and offline states do not count: a working phone keeps its key.
+        viewModelScope.launch {
+            licenseManager.state.collect { state ->
+                val setupNeeded = state == LicenseState.NEEDS_ACTIVATION || state == LicenseState.REVOKED || state == LicenseState.EXPIRED
+                if (setupNeeded && apiKeyStore.hasKey.value) {
+                    controller.stop()
+                    apiKeyStore.clearKey()
+                }
+            }
+        }
+    }
 
     fun onMicTapped() = controller.onMicTapped()
     fun onMuteToggled() = controller.onMuteToggled()
@@ -78,8 +99,31 @@ class VoiceViewModel @Inject constructor(
         viewModelScope.launch { updates.check(force = true) }
     }
 
-    /** Returns false if the key could not be saved securely on this device. */
-    fun saveApiKey(key: String): Boolean = apiKeyStore.setKey(key)
+    /**
+     * Tests a key the person typed with one real call to Google and saves it only if it works. The key stays on this
+     * phone: it is never sent to NandiVex, only to Google. [onSaved] runs on success, so the field can be cleared.
+     */
+    fun testAndSaveApiKey(typed: String, onSaved: () -> Unit) {
+        if (_keyTest.value.running) return
+        val clean = ApiKeyFormat.clean(typed)
+        if (clean == null) {
+            _keyTest.value = KeyTest(message = "Invalid key. It does not look like a complete API key, so it was not saved.")
+            return
+        }
+        _keyTest.value = KeyTest(running = true)
+        viewModelScope.launch {
+            val result = embedder.checkKey(clean)
+            _keyTest.value = when {
+                result == KeyCheck.InvalidKey -> KeyTest(message = "Invalid key. Google did not accept it, so it was not saved.")
+                result != KeyCheck.Valid -> KeyTest(message = "${result.message()} The key was not saved.")
+                apiKeyStore.setKey(clean) -> { onSaved(); KeyTest(message = "The key works and is saved on this phone.") }
+                else -> KeyTest(message = "The key works, but this phone could not store it securely. Try again or restart the app.")
+            }
+        }
+    }
+
+    /** The saved key, so Settings can show it (as dots) in the field. */
+    fun savedKey(): String? = apiKeyStore.getKey()
 
     fun removeApiKey() {
         controller.stop()
@@ -111,6 +155,10 @@ class VoiceViewModel @Inject constructor(
     data class Activation(val running: Boolean = false, val message: String? = null)
 
     private val _activation = MutableStateFlow(Activation())
+    private val _activated = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Fires once when a code was accepted, so the app can say so even when setup is already finished and Home opens at once. */
+    val activated: SharedFlow<Unit> = _activated.asSharedFlow()
     val activation: StateFlow<Activation> = _activation.asStateFlow()
 
     fun activate(code: String) {
@@ -118,7 +166,7 @@ class VoiceViewModel @Inject constructor(
         _activation.value = Activation(running = true)
         viewModelScope.launch {
             val message = when (licenseManager.activate(code)) {
-                ActivationResult.SUCCESS -> null
+                ActivationResult.SUCCESS -> { _activated.tryEmit(Unit); null }
                 ActivationResult.INVALID_CODE -> "That code does not look right. Check it and try again."
                 ActivationResult.ALREADY_USED -> "That code has already been used on another phone."
                 ActivationResult.UNREACHABLE -> "No internet connection. Connect and try again."

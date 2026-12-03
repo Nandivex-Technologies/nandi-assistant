@@ -25,10 +25,13 @@ enum class LicenseState {
     NEEDS_INTERNET,
 
     /** The build has no Firebase project, so there is nothing to check. Used for development builds. */
-    NOT_REQUIRED
+    NOT_REQUIRED,
+
+    /** The phone is registered but its paid subscription has run out. Paying again makes it work without a new code. */
+    EXPIRED
 }
 
-enum class CheckResult { REGISTERED, NOT_REGISTERED, UNREACHABLE }
+enum class CheckResult { REGISTERED, NOT_REGISTERED, UNREACHABLE, EXPIRED }
 
 enum class ActivationResult { SUCCESS, INVALID_CODE, ALREADY_USED, UNREACHABLE, FAILED }
 
@@ -41,6 +44,9 @@ interface LicenseRemote {
 
     /** [code] is already in its canonical form, see [ActivationCode]. */
     suspend fun activate(code: String): ActivationResult
+
+    /** The name the buyer typed at purchase, read from the code during the last successful [activate]. */
+    val lastOwnerName: String? get() = null
 }
 
 /** What the phone remembers between runs, so a short time offline does not lock it. */
@@ -50,6 +56,11 @@ interface LicenseCache {
 
     /** Wall clock time of the last check that reached the server and found this phone registered. */
     var lastVerified: Long
+
+    /** The buyer's name from the activation code, shown in the home greeting. */
+    var ownerName: String?
+        get() = null
+        set(@Suppress("UNUSED_PARAMETER") value) {}
 }
 
 /** Read by the voice session before it starts. */
@@ -88,6 +99,9 @@ class LicenseManager internal constructor(
     private val _state = MutableStateFlow(initialState())
     val state: StateFlow<LicenseState> = _state.asStateFlow()
 
+    private val _ownerName = MutableStateFlow(cache.ownerName)
+    val ownerName: StateFlow<String?> = _ownerName.asStateFlow()
+
     override val isAllowed: Boolean
         get() = _state.value == LicenseState.ACTIVE || _state.value == LicenseState.NOT_REQUIRED
 
@@ -122,6 +136,11 @@ class LicenseManager internal constructor(
                     _state.value = LicenseState.NEEDS_ACTIVATION
                 }
             }
+            CheckResult.EXPIRED -> {
+                // Forget the last good check so the offline grace period cannot keep an ended subscription running.
+                cache.lastVerified = 0L
+                _state.value = LicenseState.EXPIRED
+            }
             CheckResult.UNREACHABLE -> {
                 _state.value = if (cache.activated && withinGrace()) LicenseState.ACTIVE else LicenseState.NEEDS_INTERNET
             }
@@ -133,7 +152,10 @@ class LicenseManager internal constructor(
         val code = ActivationCode.normalise(typed) ?: return ActivationResult.INVALID_CODE
         return mutex.withLock {
             val result = remote.activate(code)
-            if (result == ActivationResult.SUCCESS) markActive()
+            if (result == ActivationResult.SUCCESS) {
+                remote.lastOwnerName?.let { cache.ownerName = it; _ownerName.value = it }
+                markActive()
+            }
             result
         }
     }

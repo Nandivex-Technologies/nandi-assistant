@@ -89,3 +89,43 @@ Naye entries neeche add hote hain. Purani lines edit mat karo.
 [2026-11-05 21:10] [Claude] [Remove: App Check (Play Integrity) and Play-only docs; Add: guard test so the app stays off Google Play; privacy policy now says whole documents go to Gemini]
 [2026-11-30 18:52:08 IST] [Claude] Renamed Nira to Nandi across the NANDI project (package com.nandi.assistant, classes, resources, docs, owner tool, Firebase project refs); AWS/GitHub resource names and keystore alias kept.
 [2026-11-30 18:53:58 IST] [Claude] Registered Android (com.nandi.assistant) and web apps in Firebase project nandi-assistant; replaced google-services.json and owner page web config.
+[2026-11-30 18:57:55 IST] [Claude] Created public repo devxjitin/nandi-assistant, ran git init and pushed the initial commit to main.
+[2026-11-30 18:59:08 IST] [Claude] Created Firestore default database (asia-south1) in nandi-assistant and deployed firestore.rules.
+[2026-11-30 19:05:23 IST] [Claude] Removed the separate owner web page; activation codes now managed from the NandiVex platform; Firestore rules no longer allow owner Google access.
+[2026-11-30 19:38:42 IST] [Claude] Added subscription expiry (validUntil) handling to the licence check: new EXPIRED state, renewal screen and unit test.
+[2026-11-30 20:14:33 IST] [Claude] Changed expired-access message to one-time wording (no subscription).
+[2026-11-30 20:35:08 IST] [Claude] Gemini key is tested with one real call before it is saved in Settings (Test and save); the key stays on the phone and is never sent to NandiVex.
+[2026-11-30 20:38:50 IST] [Claude] Built the debug app and installed it on the CPH2699 phone over wireless debugging.
+[2026-11-30 20:45:36 IST] [Claude] Replaced Nirman Labs launcher icon/emblem with the new Nandi mark, rebranded credits to NandiVex Technologies, and moved app theme to the NandiVex purple palette with pill buttons.
+[2026-11-30 20:53:59 IST] [Claude] Added first-run Setup screen (activation code, Gemini key test-and-save, microphone/notification permissions) shown on Home until required steps are done.
+[2026-11-30 20:56:44 IST] [Claude] Turned the Setup screen into a one-step-per-page wizard (progress bar, Continue/Back).
+[2026-11-30 20:59:07 IST] [Claude] Locked navigation during setup: top bar/menu hidden, drawer gesture off, Back steps through setup pages.
+[2026-11-30 21:05:44 IST] [Claude] Diagnosed activation check failure: Firebase Auth is not set up in project nandi-assistant (CONFIGURATION_NOT_FOUND); added error message to licence log. Needs Anonymous sign-in enabled in Firebase console.
+[2026-11-30 21.19.52 IST] [Claude] Created test activation code via platform and verified on phone that activation succeeds and setup step 1 completes.
+[2026-11-30 21.22.11 IST] [Claude] Limited the navigation drawer to 75% of screen width in NandiNavHost.kt.
+[2026-11-30 21.24.34 IST] [Claude] Hid the system status bar (full-screen, swipe-down shows it briefly) in MainActivity.kt.
+[2026-11-30 21.26.31 IST] [Claude] Restored the top spacing above the menu button (44dp) now that the status bar is hidden, in AppDrawer.kt.
+[2026-11-30 21:30:51 IST] [Claude] Activation codes now store the buyer name from purchase; the app reads it on activation and greets the user by first name on Home.
+[2026-11-30 21:32:30 IST] [Claude] Home greeting is now time-based (Good morning/afternoon/evening) with the buyer's first name, in HomeScreen.kt.
+[2026-11-30 21:46:51 IST] [Claude] Activation code field now auto-formats (capitals, dash after 4 chars, pasted NANDI- prefix stripped, cursor kept at end); set 30-day expiry on test code QW5T58JD; verified real activation shows 'Good evening, Jitin!' on Home.
+[2026-12-01 18:28:28 IST] [Claude] Activation codes are now 12 random characters shown as NANDI-XXXX-XXXX-XXXX; app requires the full code including NANDI (older 8-character codes still work); rules file allows both lengths (not deployed).
+[2026-12-01 18:30:23 IST] [Claude] Deployed Firestore rules (codes of 8 or 12 characters) to nandi-assistant.
+[2026-12-01 18:31:20 IST] [Claude] Built debug APK with the 12-character activation code format and installed it on the test phone.
+[2026-12-01 18:33:55 IST] [Claude] Setup screen now shows the Nandi logo, a Welcome to Nandi title and a short subtitle; installed on the test phone.
+[2026-12-01 18:35:31 IST] [Claude] Removed the 'phone has been removed by the owner' message from the activation card; it now always shows a short enter-your-code line.
+[2026-12-01 18:37:31 IST] [Claude] Polished activation card text: left-aligned muted description, monospace code field with a full-code hint, smaller bottom gap; installed on the test phone.
+[2026-12-01 18:38:31 IST] [Claude] Removed the full-code hint and the floating label from the activation field so the NANDI-XXXX-XXXX-XXXX placeholder always shows.
+[2026-12-01 18:40:13 IST] [Claude] Activate button now needs the full 12-character code (NANDI plus 12); old 8-character form no longer enables it.
+[2026-12-01 18:42:53 IST] [Claude] Added an 'activated' confirmation snackbar when a code is accepted (also when setup is already complete and Home opens at once); step 1 now says code accepted.
+[2026-12-01 18:48:47 IST] [Claude] Firestore rules: revoked codes cannot be claimed by a phone; rules deployed.
+[2026-12-01 18:55:46 IST] [Claude] Removed setup step 3 (permissions, now asked at app start); setup is 2 steps and opens Home once code and key are done.
+[2026-12-01 18:58:47 IST] [Claude] Setup step 2: removed key hint line, added How to get it button with step-by-step Gemini key dialog.
+[2026-12-01 19:00:17 IST] [Claude] Key help dialog: removed the AIza prefix mention, step now just says copy the key.
+[2026-12-01 19:08:06 IST] [Claude] Key help dialog now has 8 steps with AI Studio screenshots (personal details masked), scrollable.
+[2026-12-01 19:16:46 IST] [Claude] API key field now shows dots with an eye show/hide toggle, single Save button (tests key first, saves only if valid, else Invalid key), and voice list limited to male voices (default Charon); tests updated.
+[2026-12-01 19:25:05 IST] [Claude] Added Privacy & Terms page to the sidebar (privacy policy, terms, no-refund note, support@nandivex.com); saved Gemini key now shows as dots in Settings.
+[2026-12-01 19:27:25 IST] [Claude] Redesigned Privacy & Terms (two tabs, single divided card) and About page (one divided card) for a cleaner look.
+[2026-12-01 19:29:05 IST] [Claude] Rebuilt Privacy & Terms as a list (Privacy Policy, Terms, Contact support) opening plain documents, and About as a clean info list (version, developer, website, support).
+[2026-12-01 19:45:45 IST] [Claude] Rebuilt Knowledge (documents, pictures) and Settings pages in the grouped list style: section labels, list rows, dropdown rows, switch rows and action rows.
+[2026-12-01 19:49:21 IST] [Claude] Replaced the plain dropdown menu in Settings with a modern bottom sheet (title, name with style subtitle, highlighted selected row with check mark).
+[2026-12-03 17:46:04 IST] [Claude] Committed and pushed all pending Nandi app work to branch feature/nandi-rebrand-activation-ui after unit tests and debug build passed.

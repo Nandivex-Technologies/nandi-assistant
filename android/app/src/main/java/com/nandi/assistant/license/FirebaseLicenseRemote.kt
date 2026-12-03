@@ -34,9 +34,24 @@ class FirebaseLicenseRemote @Inject constructor(
         }
     }
 
+    override var lastOwnerName: String? = null
+        private set
+
     private suspend fun uid(): String? {
         val auth = FirebaseAuth.getInstance()
         return auth.currentUser?.uid ?: auth.signInAnonymously().await().user?.uid
+    }
+
+    /**
+     * Codes bought on the website carry validUntil, the end of the paid period (the website's payment webhook moves it
+     * forward at every renewal). Codes the owner made by hand have none and never expire. A failure to read the code is
+     * thrown to the caller, which treats it as "could not check" rather than as an expiry.
+     */
+    private suspend fun subscriptionEnded(code: String?): Boolean {
+        if (code == null) return false
+        val codeSnap = FirebaseFirestore.getInstance().collection("codes").document(code).get(Source.SERVER).await()
+        val until = codeSnap.getTimestamp("validUntil") ?: return false
+        return until.toDate().time < System.currentTimeMillis()
     }
 
     override suspend fun check(): CheckResult = try {
@@ -46,6 +61,8 @@ class FirebaseLicenseRemote @Inject constructor(
         val snapshot = ref.get(Source.SERVER).await()
         if (!snapshot.exists()) {
             CheckResult.NOT_REGISTERED
+        } else if (subscriptionEnded(snapshot.getString("code"))) {
+            CheckResult.EXPIRED
         } else {
             runCatching { ref.update("lastSeen", FieldValue.serverTimestamp()).await() }
             CheckResult.REGISTERED
@@ -53,7 +70,7 @@ class FirebaseLicenseRemote @Inject constructor(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        Log.w(TAG, "licence check failed: ${e.javaClass.simpleName}")
+        Log.w(TAG, "licence check failed: ${e.javaClass.simpleName}: ${e.message}")
         when {
             e is FirebaseFirestoreException && e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED -> CheckResult.NOT_REGISTERED
             else -> CheckResult.UNREACHABLE
@@ -70,6 +87,9 @@ class FirebaseLicenseRemote @Inject constructor(
             if (!snapshot.exists()) return@runTransaction ActivationResult.INVALID_CODE
             val usedBy = snapshot.getString("usedBy")
             if (usedBy != null) return@runTransaction ActivationResult.ALREADY_USED
+            val until = snapshot.getTimestamp("validUntil")
+            if (until != null && until.toDate().time < System.currentTimeMillis()) return@runTransaction ActivationResult.INVALID_CODE
+            lastOwnerName = snapshot.getString("name")?.trim()?.takeIf { it.isNotEmpty() }
             transaction.update(codeRef, mapOf("usedBy" to uid, "usedAt" to FieldValue.serverTimestamp()))
             transaction.set(
                 deviceRef,
@@ -113,4 +133,8 @@ class SharedPrefsLicenseCache @Inject constructor(@ApplicationContext context: C
     override var lastVerified: Long
         get() = prefs.getLong("last_verified", 0L)
         set(value) { prefs.edit().putLong("last_verified", value).apply() }
+
+    override var ownerName: String?
+        get() = prefs.getString("owner_name", null)
+        set(value) { prefs.edit().putString("owner_name", value).apply() }
 }
