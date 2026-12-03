@@ -64,7 +64,8 @@ The log shows hit or miss for each question and the overall recall. If semantic 
 ## Publishing an update
 
 Releases are built by GitHub Actions (`.github/workflows/release.yml`) and published on an update server: a private S3 bucket
-behind CloudFront (`infra/updates.yml`, stack `nira-updates` in `ap-south-1`). The app reads `latest.json` from there and
+behind CloudFront (`infra/updates.yml`, stack `nira-updates` in `ap-south-1`), reached at `https://updates.nandivex.com`.
+The app reads `latest.json` from there and
 offers a newer version on the home screen. Android always asks the person to confirm the install, and it accepts the file only
 if it is signed with the same key as the installed app. The app also checks the file size and SHA-256 from `latest.json`.
 
@@ -95,4 +96,18 @@ To recreate the update server in another AWS account:
 aws cloudformation deploy --region ap-south-1 --stack-name nira-updates --template-file infra/updates.yml   --capabilities CAPABILITY_NAMED_IAM   --parameter-overrides GitHubOidcProviderArn=arn:aws:iam::<account>:oidc-provider/token.actions.githubusercontent.com
 ```
 
-Then put the new CloudFront address and bucket name in `release.yml` and in `UpdateManager.kt`.
+Then put the new bucket name in `release.yml`.
+
+### The domain
+
+`updates.nandivex.com` is a CNAME to the CloudFront address (stack output `DistributionDomain`). DNS for `nandivex.com`
+is edited in Squarespace Domains. To set it up again:
+
+1. Request a certificate for `updates.nandivex.com` in ACM in `us-east-1` with DNS validation, add the validation CNAME
+   it shows, and wait until it is Issued. Keep that record, ACM uses it to renew the certificate.
+2. Deploy the stack with `DomainName=updates.nandivex.com CertificateArn=<certificate arn>` added to
+   `--parameter-overrides`.
+3. Add the `updates` CNAME and check that `https://updates.nandivex.com/latest.json` opens.
+
+The app only downloads from the address built into it (`UpdateManager.kt`, the same as `UPDATES_URL` in `release.yml`).
+A build made for another address cannot update itself to this one and has to be installed by hand once.

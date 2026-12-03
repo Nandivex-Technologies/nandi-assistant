@@ -146,3 +146,11 @@ Naye entries neeche add hote hain. Purani lines edit mat karo.
 [2026-12-03 20:12:17 +05:30] [Claude] Checked on phone that the Language setting is gone, the saved voice shows its new name and a live session connects without a fixed language; voice list screenshot not captured, and a test tap likely changed the selected voice to Jayant.
 [2026-12-03 20:23:38 +05:30] [Claude] Added a Nandi profile page (plan, time left, email, mobile, activation code) and a platform-style account card with upward menu at the foot of the sidebar; 240 tests pass and checked on phone.
 [2026-12-03 20:29:00 IST] [Claude] Opened the mic while the voice session is still connecting and buffered that audio, cutting the unheard start from about 1.4-1.7s to about 0.45s (242 tests pass, checked on phone, not committed).
+[2026-12-03 20:30:07 IST] [Claude] Committed the profile page, faster session start and UI changes and opened nandi-assistant PR 5; Auto-fix and auto-merge not yet enabled, merge pending.
+[2026-12-03 20:35:53 IST] [Claude] Merged nandi-assistant PR 5 into main after all 7 CI checks passed.
+[2026-12-03 21:18:49 IST] [Claude] Pointed the app updater, release workflow, test and docs to updates.nandivex.com and added optional domain and certificate parameters to infra/updates.yml (branch feature/updates-custom-domain, not committed or deployed).
+[2026-12-03 21:19:38 IST] [Claude] Requested the ACM certificate for updates.nandivex.com in us-east-1; waiting for the DNS validation record in Squarespace.
+[2026-12-03 21:22:26 IST] [Claude] Verified the validation CNAME; the ACM certificate for updates.nandivex.com is now Issued.
+[2026-12-03 21:32:52 IST] [Claude] Deployed the nira-updates stack with the updates.nandivex.com alias and certificate; the DNS CNAME is still pending.
+[2026-12-03 21:32:52 IST] [Claude] Removed the Clear conversation option, added the get_date_time tool and showed Searching/Fetching in place of Thinking; unit tests and lintDebug passed (not committed).
+[2026-12-03 21:36:53 IST] [Claude] Verified that updates.nandivex.com resolves to CloudFront and serves latest.json over HTTPS.

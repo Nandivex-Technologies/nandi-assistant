@@ -28,7 +28,7 @@ jobs:
       AWS_REGION: ap-south-1
       PUBLISH_ROLE: arn:aws:iam::143920986615:role/nira-release-publisher
       UPDATES_BUCKET: nira-updates-143920986615
-      UPDATES_URL: https://d2rqvri6z03d73.cloudfront.net
+      UPDATES_URL: https://updates.nandivex.com
     steps:
       - uses: actions/checkout@v4
 

@@ -279,7 +279,7 @@ class UpdateManager @Inject constructor(@ApplicationContext private val context:
 
     private companion object {
         const val TAG = "Update"
-        const val SERVER = "https://d2rqvri6z03d73.cloudfront.net"
+        const val SERVER = "https://updates.nandivex.com"
         const val FEED_URL = "$SERVER/latest.json"
         const val APK_PREFIX = "$SERVER/apk/"
         const val RECHECK_MS = 6L * 60 * 60 * 1000
