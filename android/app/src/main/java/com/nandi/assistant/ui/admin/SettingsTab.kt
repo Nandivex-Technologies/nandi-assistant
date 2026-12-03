@@ -22,12 +22,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nandi.assistant.settings.AssistantOptions
 import com.nandi.assistant.settings.MicSensitivity
 import com.nandi.assistant.ui.VoiceViewModel
-import com.nandi.assistant.ui.components.ListActionRow
 import com.nandi.assistant.ui.components.ListDropdownRow
 import com.nandi.assistant.ui.components.ListGroup
 import com.nandi.assistant.ui.components.ListSwitchRow
 import com.nandi.assistant.ui.components.SectionLabel
-import com.nandi.assistant.ui.icons.NandiIcons
 import com.nandi.assistant.ui.components.NandiSecretField
 import com.nandi.assistant.ui.components.PageColumn
 import com.nandi.assistant.ui.components.SettingsHint
@@ -109,10 +107,6 @@ fun SettingsTab(voice: VoiceViewModel, admin: AdminViewModel, modifier: Modifier
             )
         }
 
-        Spacer(Modifier.height(16.dp))
-        ListGroup {
-            ListActionRow("Clear conversation", NandiIcons.Delete, color = NandiError, onClick = voice::onNewConversation)
-        }
         Spacer(Modifier.height(24.dp))
     }
 }

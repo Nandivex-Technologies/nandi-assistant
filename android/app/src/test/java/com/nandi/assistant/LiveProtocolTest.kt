@@ -3,6 +3,7 @@ package com.nandi.assistant
 import com.nandi.assistant.voice.live.LibraryVoice
 import com.nandi.assistant.voice.live.VoiceLibrary
 import com.nandi.assistant.settings.AssistantSettings
+import com.nandi.assistant.voice.live.DateTimeTool
 import com.nandi.assistant.voice.live.HistoryTurn
 import com.nandi.assistant.voice.live.LiveEvent
 import com.nandi.assistant.voice.live.LiveProtocol
@@ -14,6 +15,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.util.Base64
 
 class LiveProtocolTest {
@@ -39,9 +42,10 @@ class LiveProtocolTest {
             setup.getJSONObject("systemInstruction").getJSONArray("parts").getJSONObject(0).getString("text")
         )
         val tools = setup.getJSONArray("tools").getJSONObject(0).getJSONArray("functionDeclarations")
-        assertEquals(2, tools.length())
+        assertEquals(3, tools.length())
         assertEquals("search_knowledge_base", tools.getJSONObject(0).getString("name"))
         assertEquals("show_image", tools.getJSONObject(1).getString("name"))
+        assertEquals("get_date_time", tools.getJSONObject(2).getString("name"))
         assertFalse(setup.getJSONObject("sessionResumption").has("handle"))
     }
 
@@ -50,6 +54,15 @@ class LiveProtocolTest {
         val setup = LiveProtocol.buildSetupMessage("m", "p", AssistantSettings(), resumeHandle = null).getJSONObject("setup")
         assertEquals("MINIMAL", setup.getJSONObject("generationConfig").getJSONObject("thinkingConfig").getString("thinkingLevel"))
         assertFalse(setup.getJSONArray("tools").getJSONObject(0).getJSONArray("functionDeclarations").getJSONObject(0).has("behavior"))
+    }
+
+    @Test
+    fun theDateTimeToolTellsTheDayDateTimeAndZone() {
+        val now = ZonedDateTime.of(2026, 3, 5, 21, 7, 0, 0, ZoneId.of("Asia/Kolkata"))
+        assertEquals(
+            "status=ok\nNow: Thursday, 5 March 2026, 9:07 PM\nTime zone: Asia/Kolkata (UTC+05:30)",
+            DateTimeTool.answer(now)
+        )
     }
 
     @Test

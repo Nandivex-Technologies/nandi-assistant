@@ -6,26 +6,19 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,13 +33,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -152,8 +143,7 @@ fun HomeScreen(
                 !allowed -> Column(Modifier.padding(horizontal = 16.dp)) { ActivationCard(license, viewModel) }
                 !hasKey -> NotSetUp(onOpenSettings)
                 else -> {
-                    StatusLine(state.voiceState, state.isMicMuted, state.errorMessage)
-                    state.activeTool?.takeIf { state.voiceState != VoiceState.SPEAKING }?.let { ToolChip(it) }
+                    StatusLine(state.voiceState, state.isMicMuted, state.errorMessage, state.activeTool)
                 }
             }
             if (allowed && hasKey && state.errorMessage != null) {
@@ -232,12 +222,15 @@ private fun SessionTimer(sessionStartTimeMs: Long?, compact: Boolean) {
 }
 
 @Composable
-private fun StatusLine(voiceState: VoiceState, micMuted: Boolean, errorMessage: String?) {
+private fun StatusLine(voiceState: VoiceState, micMuted: Boolean, errorMessage: String?, activeTool: String?) {
     val (label, color) = when {
         voiceState == VoiceState.ERROR -> (errorMessage ?: "Something went wrong") to NandiError
         voiceState == VoiceState.CONNECTING -> "Connecting... Tap the mic to cancel." to NandiTextSecondary
         voiceState == VoiceState.RESETTING -> "Refreshing the connection... Tap the mic to cancel." to NandiTextSecondary
         micMuted && voiceState == VoiceState.LISTENING -> "Your mic is muted." to NandiError
+        // A running tool takes the place of "Thinking...", so the line says what the wait is for.
+        activeTool != null && (voiceState == VoiceState.LISTENING || voiceState == VoiceState.PROCESSING) ->
+            activeTool to NandiTextSecondary
         voiceState == VoiceState.LISTENING -> "Listening..." to NandiAccent
         voiceState == VoiceState.PROCESSING -> "Thinking..." to NandiTextSecondary
         voiceState == VoiceState.SPEAKING -> "Speaking..." to NandiAccent
@@ -250,26 +243,6 @@ private fun StatusLine(voiceState: VoiceState, micMuted: Boolean, errorMessage: 
         style = MaterialTheme.typography.bodyMedium,
         modifier = Modifier.fillMaxWidth(0.85f)
     )
-}
-
-/** Shows which tool the assistant is running, so a document lookup is visible and not only "thinking". */
-@Composable
-private fun ToolChip(name: String) {
-    Row(
-        Modifier.padding(top = 14.dp)
-            .clip(RoundedCornerShape(50))
-            .background(NandiAccent.copy(alpha = 0.16f))
-            .border(BorderStroke(1.dp, NandiAccent.copy(alpha = 0.5f)), RoundedCornerShape(50))
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = NandiAccent)
-        Spacer(Modifier.width(10.dp))
-        Text(
-            "Using: $name", color = NandiTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium,
-            maxLines = 1, overflow = TextOverflow.Ellipsis
-        )
-    }
 }
 
 @Composable

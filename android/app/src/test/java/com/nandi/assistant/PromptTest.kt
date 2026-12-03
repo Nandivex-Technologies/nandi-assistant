@@ -53,6 +53,10 @@ class PromptTest {
         assertFalse(prompt.contains("owner"))
     }
 
+    @Test fun theDateAndTimeComeFromTheirTool() {
+        assertTrue(PromptComposer.compose(settings, emptyList(), null).contains("call get_date_time"))
+    }
+
     @Test fun eachDocumentIsListedWithItsTwoLineSummary() {
         val prompt = PromptComposer.compose(
             settings,
