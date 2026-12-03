@@ -61,6 +61,8 @@ fun NandiNavHost(voice: VoiceViewModel, isDarkTheme: Boolean, onToggleTheme: () 
     val context = LocalContext.current
     val license by voice.license.collectAsStateWithLifecycle()
     val hasKey by voice.hasKey.collectAsStateWithLifecycle()
+    val profile by voice.profile.collectAsStateWithLifecycle()
+    val ownerName by voice.ownerName.collectAsStateWithLifecycle()
     var micGranted by remember { mutableStateOf(hasMicPermission(context)) }
     // Coming back from the system settings after granting the microphone there.
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -107,6 +109,9 @@ fun NandiNavHost(voice: VoiceViewModel, isDarkTheme: Boolean, onToggleTheme: () 
                     selected = page,
                     assistantName = settings.assistantName,
                     updateBadge = update != UpdateState.Idle,
+                    drawerOpen = drawer.isOpen,
+                    profile = profile,
+                    ownerName = ownerName,
                     onSelect = { selected ->
                         page = selected
                         scope.launch { drawer.close() }
@@ -132,14 +137,14 @@ fun NandiNavHost(voice: VoiceViewModel, isDarkTheme: Boolean, onToggleTheme: () 
                 NavPage.HOME -> if (needsSetup) SetupScreen(voice, content) else HomeScreen(
                     voice,
                     onOpenSettings = { page = NavPage.SETTINGS },
-                    onOpenUpdate = { page = NavPage.UPDATE },
+                    onOpenUpdate = { page = NavPage.ABOUT },
                     modifier = content
                 )
                 NavPage.KNOWLEDGE -> DocumentsTab(admin, content)
                 NavPage.SETTINGS -> SettingsTab(voice, admin, content)
-                NavPage.UPDATE -> UpdateScreen(voice, content)
                 NavPage.LEGAL -> LegalScreen(content)
-                NavPage.ABOUT -> AboutScreen(content)
+                NavPage.ABOUT -> AboutScreen(voice, content)
+                NavPage.PROFILE -> ProfileScreen(voice, content)
             }
         }
     }

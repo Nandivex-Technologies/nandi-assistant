@@ -30,9 +30,9 @@ import com.nandi.assistant.ui.components.PageColumn
 import com.nandi.assistant.ui.theme.NandiTextMuted
 import com.nandi.assistant.ui.theme.NandiTextSecondary
 
-/** The app's name and version, who makes it and how to reach them. */
+/** The app's name and version, updates and what each release brought, who makes it and how to reach them. */
 @Composable
-fun AboutScreen(modifier: Modifier = Modifier) {
+fun AboutScreen(voice: VoiceViewModel, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val version = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
@@ -56,6 +56,8 @@ fun AboutScreen(modifier: Modifier = Modifier) {
             )
         }
         Spacer(Modifier.height(28.dp))
+        UpdateSection(voice)
+        Spacer(Modifier.height(20.dp))
         ListGroup {
             if (version.isNotEmpty()) ListRow("Version", value = version)
             ListRow("Developer", value = BrandConfig.COMPANY_NAME)
@@ -68,6 +70,7 @@ fun AboutScreen(modifier: Modifier = Modifier) {
                 onClick = { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$SUPPORT_EMAIL"))) }
             )
         }
+        ReleaseHistory(voice, version)
         Spacer(Modifier.height(20.dp))
         Text(
             "© 2026 ${BrandConfig.COMPANY_NAME}. All rights reserved.",

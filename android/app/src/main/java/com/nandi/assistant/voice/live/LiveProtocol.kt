@@ -15,8 +15,6 @@ sealed interface LiveEvent {
     data class ToolCall(val calls: List<FunctionCall>) : LiveEvent
     data class ToolCallCancellation(val ids: List<String>) : LiveEvent
     data object TurnComplete : LiveEvent
-    /** A spoken part ended, but the model is still thinking in the background and more is coming. */
-    data object StillThinking : LiveEvent
     data class ServerError(val message: String) : LiveEvent
     data class GoAway(val timeLeft: String) : LiveEvent
     data class Resumption(val handle: String, val resumable: Boolean) : LiveEvent
@@ -31,15 +29,16 @@ object LiveProtocol {
         settings: AssistantSettings,
         resumeHandle: String?
     ): JSONObject {
+        // No language is fixed here: the assistant follows whatever language the user speaks.
         val speechConfig = JSONObject()
             .put("voiceConfig", JSONObject().put("prebuiltVoiceConfig", JSONObject().put("voiceName", settings.voiceName)))
-            .put("languageCode", settings.languageCode)
 
         val generationConfig = JSONObject()
             .put("responseModalities", JSONArray().put("AUDIO"))
             .put("speechConfig", speechConfig)
             .put("temperature", 1.0)
-            .put("thinkingConfig", JSONObject().put("thinkingLevel", settings.thinkingLevel.wireValue))
+            // Always the fast level: deeper thinking left long silences in a spoken conversation.
+            .put("thinkingConfig", JSONObject().put("thinkingLevel", "MINIMAL"))
 
         val setup = JSONObject()
             .put("model", "models/$model")
@@ -62,7 +61,7 @@ object LiveProtocol {
             // Transcribe both sides so the screen can show the conversation even though the exchange is audio.
             .put("inputAudioTranscription", JSONObject())
             .put("outputAudioTranscription", JSONObject())
-            .put("tools", JSONArray().put(JSONObject().put("functionDeclarations", KnowledgeTool.declarations(settings.thinkingLevel.thinksInBackground))))
+            .put("tools", JSONArray().put(JSONObject().put("functionDeclarations", KnowledgeTool.declarations())))
             // Without compression the context window fills with audio and search results, and the server ends the session.
             .put("contextWindowCompression", JSONObject().put("slidingWindow", JSONObject()))
             // Makes the server send resumption handles; a reconnect passes the latest one back.
@@ -119,7 +118,6 @@ object LiveProtocol {
 
         val events = mutableListOf<LiveEvent>()
         var turnComplete = false
-        var stillThinking = false
 
         json.optJSONObject("serverContent")?.let { content ->
             content.optJSONObject("modelTurn")?.optJSONArray("parts")?.let { parts ->
@@ -136,7 +134,6 @@ object LiveProtocol {
             // Deferred until after the toolCall below: if both arrive in one frame, the controller must still
             // see that a tool continuation is pending when it handles the turn boundary.
             turnComplete = content.optBoolean("turnComplete")
-            stillThinking = content.optString("interactionStatus") == "IN_PROGRESS"
         }
 
         json.optJSONObject("toolCall")?.optJSONArray("functionCalls")?.let { array ->
@@ -155,7 +152,7 @@ object LiveProtocol {
             if (cancelled.isNotEmpty()) events.add(LiveEvent.ToolCallCancellation(cancelled))
         }
 
-        if (turnComplete) events.add(if (stillThinking) LiveEvent.StillThinking else LiveEvent.TurnComplete)
+        if (turnComplete) events.add(LiveEvent.TurnComplete)
 
         json.optJSONObject("error")?.let { events.add(LiveEvent.ServerError(it.optString("message", "Unknown error"))) }
 

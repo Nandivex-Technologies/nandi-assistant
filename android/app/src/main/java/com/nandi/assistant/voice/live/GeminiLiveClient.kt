@@ -195,7 +195,6 @@ class GeminiLiveClient(
             is LiveEvent.ToolCall -> target.onToolCall(event.calls)
             is LiveEvent.ToolCallCancellation -> target.onToolCallCancellation(event.ids)
             LiveEvent.TurnComplete -> target.onTurnComplete()
-            LiveEvent.StillThinking -> target.onStillThinking()
             is LiveEvent.ServerError ->
                 target.onError(UserFacingError.forServerErrorMessage("Gemini Live server error", event.message))
             is LiveEvent.GoAway -> {

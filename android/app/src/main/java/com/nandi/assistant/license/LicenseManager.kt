@@ -47,6 +47,9 @@ interface LicenseRemote {
 
     /** The name the buyer typed at purchase, read from the code during the last successful [activate]. */
     val lastOwnerName: String? get() = null
+
+    /** The owner and plan details read during the last [check] or successful [activate]. */
+    val lastProfile: LicenseProfile? get() = null
 }
 
 /** What the phone remembers between runs, so a short time offline does not lock it. */
@@ -59,6 +62,11 @@ interface LicenseCache {
 
     /** The buyer's name from the activation code, shown in the home greeting. */
     var ownerName: String?
+        get() = null
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+
+    /** The last details read from the server, so the Profile page also works offline. */
+    var profile: LicenseProfile?
         get() = null
         set(@Suppress("UNUSED_PARAMETER") value) {}
 }
@@ -102,6 +110,9 @@ class LicenseManager internal constructor(
     private val _ownerName = MutableStateFlow(cache.ownerName)
     val ownerName: StateFlow<String?> = _ownerName.asStateFlow()
 
+    private val _profile = MutableStateFlow(cache.profile)
+    val profile: StateFlow<LicenseProfile?> = _profile.asStateFlow()
+
     override val isAllowed: Boolean
         get() = _state.value == LicenseState.ACTIVE || _state.value == LicenseState.NOT_REQUIRED
 
@@ -126,8 +137,13 @@ class LicenseManager internal constructor(
         if (!force && _state.value == LicenseState.ACTIVE && now - lastCheckAt < RECHECK_MS) return@withLock
         lastCheckAt = now
         when (remote.check()) {
-            CheckResult.REGISTERED -> markActive()
+            CheckResult.REGISTERED -> {
+                saveProfile(remote.lastProfile)
+                markActive()
+            }
             CheckResult.NOT_REGISTERED -> {
+                cache.profile = null
+                _profile.value = null
                 if (cache.activated || cache.revoked) {
                     cache.activated = false
                     cache.revoked = true
@@ -137,6 +153,7 @@ class LicenseManager internal constructor(
                 }
             }
             CheckResult.EXPIRED -> {
+                saveProfile(remote.lastProfile)
                 // Forget the last good check so the offline grace period cannot keep an ended subscription running.
                 cache.lastVerified = 0L
                 _state.value = LicenseState.EXPIRED
@@ -154,10 +171,17 @@ class LicenseManager internal constructor(
             val result = remote.activate(code)
             if (result == ActivationResult.SUCCESS) {
                 remote.lastOwnerName?.let { cache.ownerName = it; _ownerName.value = it }
+                saveProfile(remote.lastProfile)
                 markActive()
             }
             result
         }
+    }
+
+    private fun saveProfile(read: LicenseProfile?) {
+        if (read == null) return
+        cache.profile = read
+        _profile.value = read
     }
 
     private fun markActive() {

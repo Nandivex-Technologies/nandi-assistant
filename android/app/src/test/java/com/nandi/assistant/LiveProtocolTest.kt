@@ -1,6 +1,5 @@
 package com.nandi.assistant
 
-import com.nandi.assistant.settings.AssistantOptions
 import com.nandi.assistant.voice.live.LibraryVoice
 import com.nandi.assistant.voice.live.VoiceLibrary
 import com.nandi.assistant.settings.AssistantSettings
@@ -24,7 +23,7 @@ class LiveProtocolTest {
 
     @Test
     fun setupMessageCarriesModelVoiceToolAndPrompt() {
-        val settings = AssistantSettings(voiceName = "Charon", languageCode = "hi-IN")
+        val settings = AssistantSettings(voiceName = "Charon")
         val setup = LiveProtocol.buildSetupMessage("gemini-test", "Be brief.", settings, resumeHandle = null)
             .getJSONObject("setup")
 
@@ -34,7 +33,7 @@ class LiveProtocolTest {
             setup.getJSONObject("generationConfig").getJSONObject("speechConfig")
                 .getJSONObject("voiceConfig").getJSONObject("prebuiltVoiceConfig").getString("voiceName")
         )
-        assertEquals("hi-IN", setup.getJSONObject("generationConfig").getJSONObject("speechConfig").getString("languageCode"))
+        assertFalse(setup.getJSONObject("generationConfig").getJSONObject("speechConfig").has("languageCode"))
         assertEquals(
             "Be brief.",
             setup.getJSONObject("systemInstruction").getJSONArray("parts").getJSONObject(0).getString("text")
@@ -47,34 +46,25 @@ class LiveProtocolTest {
     }
 
     @Test
-    fun fastThinkingKeepsToolsBlocking() {
+    fun thinkingIsAlwaysTheFastLevelAndToolsStayBlocking() {
         val setup = LiveProtocol.buildSetupMessage("m", "p", AssistantSettings(), resumeHandle = null).getJSONObject("setup")
         assertEquals("MINIMAL", setup.getJSONObject("generationConfig").getJSONObject("thinkingConfig").getString("thinkingLevel"))
         assertFalse(setup.getJSONArray("tools").getJSONObject(0).getJSONArray("functionDeclarations").getJSONObject(0).has("behavior"))
     }
 
     @Test
-    fun deeperThinkingSendsTheLevelAndNonBlockingTools() {
-        val settings = AssistantSettings(thinkingLevel = AssistantOptions.ThinkingLevel.HIGH)
-        val setup = LiveProtocol.buildSetupMessage("m", "p", settings, resumeHandle = null).getJSONObject("setup")
-        assertEquals("HIGH", setup.getJSONObject("generationConfig").getJSONObject("thinkingConfig").getString("thinkingLevel"))
-        val tools = setup.getJSONArray("tools").getJSONObject(0).getJSONArray("functionDeclarations")
-        for (i in 0 until tools.length()) assertEquals("NON_BLOCKING", tools.getJSONObject(i).getString("behavior"))
-    }
-
-    @Test
-    fun aTurnThatIsStillInProgressDoesNotEndTheExchange() {
-        val busy = LiveProtocol.parseServerMessage("""{"serverContent":{"turnComplete":true,"interactionStatus":"IN_PROGRESS"}}""")
-        assertEquals(listOf(LiveEvent.StillThinking), busy)
-        val done = LiveProtocol.parseServerMessage("""{"serverContent":{"turnComplete":true,"interactionStatus":"IDLE"}}""")
-        assertEquals(listOf(LiveEvent.TurnComplete), done)
-    }
-
-    @Test
     fun onlyMaleLibraryVoicesAreKept() {
-        val body = """{"voices":[{"id":"a","gender":"male","display_name":"Arun","accent":"Indian"},{"id":"b","gender":"female"}]}"""
-        assertEquals(listOf(LibraryVoice("a", "Arun", "Indian")), VoiceLibrary.parse(body))
+        val body = """{"voices":[{"id":"a","gender":"male","display_name":"Tutor 4","pitch":"low"},{"id":"b","gender":"female"}]}"""
+        assertEquals(listOf(LibraryVoice("a", "Aakash", "Deep tone")), VoiceLibrary.parse(body))
         assertEquals(emptyList<LibraryVoice>(), VoiceLibrary.parse("not json"))
+    }
+
+    @Test
+    fun libraryVoiceNamesDoNotDependOnServerOrder() {
+        fun body(vararg ids: String) = ids.joinToString(",", "{\"voices\":[", "]}") { "{\"id\":\"$it\",\"gender\":\"male\"}" }
+        assertEquals(VoiceLibrary.parse(body("x", "y", "z")), VoiceLibrary.parse(body("z", "x", "y")))
+        val many = VoiceLibrary.parse(body(*Array(100) { "v$it" }))
+        assertEquals(100, many.map { it.name }.toSet().size)
     }
 
     @Test

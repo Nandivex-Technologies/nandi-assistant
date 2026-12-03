@@ -37,6 +37,12 @@ class LabelsTest {
         assertTrue(DatasetLabels.status(dataset(DatasetStatus.FAILED)).isNotBlank())
     }
 
+    @Test fun aQueuedDocumentIsNotCalledBeingRead() {
+        assertEquals("Queued", DatasetLabels.working(DatasetStatus.QUEUED))
+        assertEquals("Reading your document", DatasetLabels.working(DatasetStatus.EXTRACTING))
+        assertEquals("Getting the document ready", DatasetLabels.working(DatasetStatus.EMBEDDING))
+    }
+
     @Test fun progressShowsOnlyWhileWorking() {
         assertEquals(0.4f, DatasetLabels.progress(dataset(DatasetStatus.EMBEDDING, progress = 0.4f))!!, 0.001f)
         assertNull(DatasetLabels.progress(dataset(DatasetStatus.READY)))

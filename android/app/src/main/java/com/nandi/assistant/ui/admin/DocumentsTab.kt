@@ -3,6 +3,7 @@ package com.nandi.assistant.ui.admin
 import com.nandi.assistant.ui.icons.NandiIcons
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,10 +27,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -85,7 +88,8 @@ fun DocumentsTab(viewModel: AdminViewModel, modifier: Modifier = Modifier) {
     PageColumn(modifier) {
         SectionLabel("Documents")
         if (working != null) {
-            PreparingBlock(working)
+            // Keyed, so the next document's bar starts at its own value instead of running back from the last one.
+            key(working.id) { PreparingBlock(working) }
             Spacer(Modifier.height(12.dp))
         }
         ListGroup {
@@ -132,19 +136,23 @@ fun DocumentsTab(viewModel: AdminViewModel, modifier: Modifier = Modifier) {
     }
 }
 
-/** "Analyzing your document" while Gemini reads the PDF, then "Preparing your knowledge" while the sections are embedded. */
+/** "Queued" until its turn comes, "Reading your document" while Gemini reads it, then a bar while the sections are embedded. */
 @Composable
 private fun PreparingBlock(dataset: Dataset) {
     if (dataset.status == DatasetStatus.EMBEDDING) {
         Column(Modifier.fillMaxWidth()) {
             Text(
-                "Getting the document ready",
+                DatasetLabels.working(dataset.status),
                 style = MaterialTheme.typography.bodyMedium,
                 color = NandiTextSecondary
             )
             Spacer(Modifier.height(6.dp))
+            // Progress is measured once per batch; the bar glides to each new value and never runs ahead of it.
+            val shown = animateFloatAsState(
+                dataset.progress.coerceIn(0f, 1f), ProgressIndicatorDefaults.ProgressAnimationSpec, label = "prepare"
+            )
             if (dataset.progress <= 0f) LinearProgressIndicator(Modifier.fillMaxWidth())
-            else LinearProgressIndicator(progress = { dataset.progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+            else LinearProgressIndicator(progress = { shown.value }, modifier = Modifier.fillMaxWidth())
             dataset.statusDetail?.takeIf { it.isNotBlank() }?.let {
                 Spacer(Modifier.height(4.dp))
                 Text(it, style = MaterialTheme.typography.bodySmall, color = NandiTextMuted)
@@ -156,12 +164,14 @@ private fun PreparingBlock(dataset: Dataset) {
             Spacer(Modifier.width(10.dp))
             Column {
                 Text(
-                    "Reading your document",
+                    DatasetLabels.working(dataset.status),
                     style = MaterialTheme.typography.bodyMedium,
                     color = NandiTextSecondary
                 )
                 Text(
-                    dataset.statusDetail?.takeIf { it.isNotBlank() } ?: "This can take a minute for long files.",
+                    dataset.statusDetail?.takeIf { it.isNotBlank() }
+                        ?: if (dataset.status == DatasetStatus.QUEUED) "Starts when the phone is online and free."
+                        else "This can take a minute for long files.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = NandiTextMuted
                 )

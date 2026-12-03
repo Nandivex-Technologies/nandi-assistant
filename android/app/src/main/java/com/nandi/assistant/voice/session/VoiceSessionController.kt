@@ -12,6 +12,7 @@ import com.nandi.assistant.util.AppIdentity
 import com.nandi.assistant.voice.VoiceForegroundService
 import com.nandi.assistant.voice.audio.AudioPlayer
 import com.nandi.assistant.voice.audio.MicStreamer
+import com.nandi.assistant.voice.audio.PreConnectBuffer
 import com.nandi.assistant.voice.live.FunctionCall
 import com.nandi.assistant.voice.live.GeminiLiveClient
 import com.nandi.assistant.voice.live.HistoryTurn
@@ -40,6 +41,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -71,7 +73,6 @@ class VoiceSessionController @Inject constructor(
 
         /** After the user stops talking, a reply must start within this long or the turn is failed. */
         const val TURN_RESPONSE_TIMEOUT_MS = 15_000L
-        const val THINKING_RESPONSE_TIMEOUT_MS = 45_000L
 
         /** Audio that stops arriving mid-reply for this long returns the UI to listening. */
         const val SPEAKING_STALL_MS = 10_000L
@@ -80,9 +81,14 @@ class VoiceSessionController @Inject constructor(
         const val SPEECH_AMPLITUDE_THRESHOLD = 0.02f
         const val SILENCE_TO_PROCESSING_MS = 500L
 
+        /** Mic chunks are 40 ms, so this holds the 12 seconds a connection is allowed to take. */
+        private const val MAX_PRECONNECT_CHUNKS = 300
+
         private const val MAX_AUTO_RECONNECTS = 3
         private val RECONNECT_BACKOFF_MS = listOf(500L, 2000L, 5000L)
         private const val MAX_HISTORY_TURNS = 10
+        private const val NO_KEY_MESSAGE = "The assistant isn't set up yet. Add your Gemini API key in settings."
+        private const val START_FAILED_MESSAGE = "Couldn't start the conversation. Tap the mic to try again."
         private const val SEARCHING_LABEL = "Searching documents"
         private const val IMAGE_LABEL = "Finding picture"
     }
@@ -134,6 +140,7 @@ class VoiceSessionController @Inject constructor(
 
     // Timing marks for the latency log lines. They hold times only, never what was said.
     private var speechEndedAtMs = 0L
+    private var sessionStartedAtMs = 0L
     private var toolCallAtMs = 0L
     private var toolAnsweredAtMs = 0L
 
@@ -219,20 +226,15 @@ class VoiceSessionController @Inject constructor(
 
     private fun startSession(isAutoReconnect: Boolean = false) {
         userInitiatedStop = false
+        sessionStartedAtMs = SystemClock.elapsedRealtime()
         if (!licenseGate.isAllowed) {
             _uiState.update {
                 it.copy(voiceState = VoiceState.ERROR, errorMessage = "This phone is not activated. Enter an activation code from the owner.")
             }
             return
         }
-        val apiKey = apiKeyStore.getKey()
-        if (apiKey == null) {
-            _uiState.update {
-                it.copy(
-                    voiceState = VoiceState.ERROR,
-                    errorMessage = "The assistant isn't set up yet. Add your Gemini API key in settings."
-                )
-            }
+        if (!apiKeyStore.hasKey.value) {
+            showError(NO_KEY_MESSAGE)
             return
         }
 
@@ -252,17 +254,44 @@ class VoiceSessionController @Inject constructor(
         }
         sessionStartJob?.cancel()
         sessionStartJob = scope.launch {
-            // Read from the store, not the mirrored copy: right after a settings change the mirror can be one tick stale.
-            val latest = settingsStore.settings.first()
-            settings = latest
-            val instruction = promptProvider.systemInstruction(latest)
-            // The user may have tapped stop again while this suspended.
-            if (userInitiatedStop) return@launch
-            connectLiveSession(
-                apiKey, instruction, latest, historyTurns(),
-                resumeHandle = if (isAutoReconnect) sessionResumptionHandle else null
-            )
+            try {
+                // Decrypting goes through the Keystore, which can be slow, so it stays off the main thread.
+                val apiKey = withContext(Dispatchers.IO) { apiKeyStore.getKey() }
+                if (apiKey == null) {
+                    failStart(NO_KEY_MESSAGE)
+                    return@launch
+                }
+                // Read from the store, not the mirrored copy: right after a settings change the mirror can be one tick stale.
+                val latest = settingsStore.settings.first()
+                settings = latest
+                val instruction = promptProvider.systemInstruction(latest)
+                // The user may have tapped stop again while this suspended.
+                if (userInitiatedStop) return@launch
+                connectLiveSession(
+                    apiKey, instruction, latest, historyTurns(),
+                    resumeHandle = if (isAutoReconnect) sessionResumptionHandle else null
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Error class only: the message may carry the key or document titles.
+                Log.e(TAG, "session start failed: ${e.javaClass.simpleName}")
+                failStart(START_FAILED_MESSAGE)
+            }
         }
+    }
+
+    /** A session that never got going: release what it took and say why, so the screen is not left on "Connecting". */
+    private fun failStart(message: String) {
+        sessionLimitJob?.cancel()
+        sessionLimitJob = null
+        sessionResumptionHandle = null
+        releaseResources()
+        showError(message)
+    }
+
+    private fun showError(message: String) {
+        _uiState.update { it.copy(voiceState = VoiceState.ERROR, errorMessage = message) }
     }
 
     private fun stopSession() {
@@ -306,17 +335,20 @@ class VoiceSessionController @Inject constructor(
         // e.g. a late onClosed that would otherwise tear down the new session's resources.
         fun isCurrent() = liveClient === client
 
+        val outgoing = PreConnectBuffer(MAX_PRECONNECT_CHUNKS) { client.sendAudioChunk(it) }
+
         client.connect(systemInstruction, connectSettings, historyForSession, object : LiveListener {
 
             override fun onSetupComplete() {
                 if (!isCurrent()) return
-                beginStreaming(client)
+                onSessionReady(client, outgoing)
             }
 
             override fun onAudioChunk(pcm: ByteArray, receivedAtMs: Long) {
                 if (liveClient !== client) return
                 lastAudioChunkAtMs = SystemClock.elapsedRealtime()
                 cancelTurnTimeout()
+                if (_uiState.value.voiceState != VoiceState.SPEAKING) audioPlayer?.markReplyStart(lastAudioChunkAtMs)
                 if (!pausedByCall) audioPlayer?.enqueue(pcm)
                 if (_uiState.value.voiceState != VoiceState.SPEAKING) {
                     logReplyStart(lastAudioChunkAtMs)
@@ -368,14 +400,6 @@ class VoiceSessionController @Inject constructor(
                 resetIdleTimeout()
                 // Do not unmute yet: the player still has queued audio, and unmuting now would let the mic hear the
                 // tail of the reply. The player's onPlaybackIdle does the real unmute.
-                audioPlayer?.notifyTurnComplete()
-            }
-
-            override fun onStillThinking() {
-                if (liveClient !== client) return
-                cancelTurnTimeout()
-                resetIdleTimeout()
-                // Not saved yet: the rest of this answer is still coming. What was already spoken drains normally.
                 audioPlayer?.notifyTurnComplete()
             }
 
@@ -474,9 +498,22 @@ class VoiceSessionController @Inject constructor(
                 }
             }
         }, resumeHandle)
+
+        // The mic opens while the connection is still being made. Its setup takes a while of its own, and words
+        // spoken before it was running were lost.
+        startCapture(client, outgoing)
     }
 
-    private fun beginStreaming(client: LiveClient) {
+    /** The server accepted the session: send what was said meanwhile and start the conversation. */
+    private fun onSessionReady(client: LiveClient, outgoing: PreConnectBuffer) {
+        if (liveClient !== client || micStreamer == null) return
+        val held = outgoing.open()
+        Log.i(TAG, "ready ${SystemClock.elapsedRealtime() - sessionStartedAtMs} ms after start, sent $held chunks held while connecting")
+        resetIdleTimeout()
+        _uiState.update { it.copy(voiceState = VoiceState.LISTENING, canSpeakEarly = false) }
+    }
+
+    private fun startCapture(client: LiveClient, outgoing: PreConnectBuffer) {
         if (liveClient !== client) return
         toolScope?.cancel()
         toolScope = CoroutineScope(
@@ -514,6 +551,7 @@ class VoiceSessionController @Inject constructor(
                     _uiState.update { it.copy(voiceState = VoiceState.LISTENING) }
                 }
             },
+            onReplyPlaybackStarted = { waitedMs -> Log.i(TAG, "reply playback began $waitedMs ms after first audio") },
             onPlaybackFailure = playbackFailure@{ message ->
                 if (liveClient !== client || audioPlayer !== player) return@playbackFailure
                 releaseResources()
@@ -531,7 +569,7 @@ class VoiceSessionController @Inject constructor(
         audioPlayer = createdPlayer
 
         val mic = MicStreamer(
-            onChunk = { chunk -> client.sendAudioChunk(chunk) },
+            onChunk = { chunk -> outgoing.offer(chunk) },
             // A queued event from an earlier session's mic must not touch this session's state.
             onAmplitude = { amp -> if (liveClient === client && audioPlayer === createdPlayer) onMicAmplitude(amp) },
             onError = micError@{ message ->
@@ -545,7 +583,8 @@ class VoiceSessionController @Inject constructor(
         if (!mic.start()) return
         micStreamer = mic
         mic.setUserMuted(_uiState.value.isMicMuted)
-        _uiState.update { it.copy(voiceState = VoiceState.LISTENING) }
+        Log.i(TAG, "mic capturing ${SystemClock.elapsedRealtime() - sessionStartedAtMs} ms after start")
+        _uiState.update { it.copy(canSpeakEarly = true) }
     }
 
     private fun releaseResources() {
@@ -558,6 +597,7 @@ class VoiceSessionController @Inject constructor(
         cancelTurnTimeout()
         micStreamer?.stop()
         micStreamer = null
+        _uiState.update { it.copy(canSpeakEarly = false) }
         audioPlayer?.stop()
         audioPlayer = null
         liveClient?.close()
@@ -633,6 +673,12 @@ class VoiceSessionController @Inject constructor(
         val results = wanted.mapNotNull { batch.results[it] }
         if (results.isEmpty()) return
         val accepted = liveClient === client && client.sendToolResponses(results)
+        // Size only, never the text.
+        Log.i(
+            TAG,
+            "tool answer sent ${sinceMark(toolCallAtMs, SystemClock.elapsedRealtime())} ms after the call, " +
+                "${results.sumOf { it.resultText.length }} chars, accepted=$accepted"
+        )
         results.forEach { pendingToolCallIds.remove(it.id) }
         // The reply watchdog starts only after the last response is actually sent.
         if (accepted) toolAnsweredAtMs = SystemClock.elapsedRealtime()
@@ -697,13 +743,10 @@ class VoiceSessionController @Inject constructor(
     private fun startTurnTimeout() {
         turnTimeoutJob?.cancel()
         turnTimeoutJob = scope.launch {
-            delay(responseTimeoutMs())
+            delay(TURN_RESPONSE_TIMEOUT_MS)
             onTurnTimedOut()
         }
     }
-
-    private fun responseTimeoutMs(): Long =
-        if (settings.thinkingLevel.thinksInBackground) THINKING_RESPONSE_TIMEOUT_MS else TURN_RESPONSE_TIMEOUT_MS
 
     private fun cancelTurnTimeout() {
         turnTimeoutJob?.cancel()
@@ -720,7 +763,7 @@ class VoiceSessionController @Inject constructor(
             _uiState.update { it.copy(voiceState = VoiceState.LISTENING) }
             return
         }
-        Log.w(TAG, "Turn timed out after ${responseTimeoutMs()}ms with no server response")
+        Log.w(TAG, "Turn timed out after ${TURN_RESPONSE_TIMEOUT_MS}ms with no server response")
         releaseResources()
         _uiState.update {
             it.copy(voiceState = VoiceState.ERROR, errorMessage = "The assistant didn't respond in time. Please try again.")

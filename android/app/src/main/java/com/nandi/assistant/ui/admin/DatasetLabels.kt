@@ -17,6 +17,13 @@ object DatasetLabels {
         DatasetStatus.FAILED -> dataset.error ?: "This document could not be prepared."
     }
 
+    /** Heading of the block above the list while documents are being prepared. */
+    fun working(status: DatasetStatus): String = when (status) {
+        DatasetStatus.QUEUED -> "Queued"
+        DatasetStatus.EMBEDDING -> "Getting the document ready"
+        else -> "Reading your document"
+    }
+
     /** Progress bar value, or null when there is nothing to show. */
     fun progress(dataset: Dataset): Float? = when (dataset.status) {
         DatasetStatus.EXTRACTING, DatasetStatus.EMBEDDING -> dataset.progress.coerceIn(0f, 1f)

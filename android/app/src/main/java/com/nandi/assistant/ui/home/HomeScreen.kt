@@ -137,7 +137,8 @@ fun HomeScreen(
             Spacer(Modifier.height(if (compact) 12.dp else 28.dp))
             when (state.voiceState) {
                 VoiceState.IDLE, VoiceState.ERROR -> BigLine(timeGreeting(ownerName), compact)
-                VoiceState.CONNECTING, VoiceState.RESETTING -> BigLine("Just a moment...", compact)
+                VoiceState.CONNECTING, VoiceState.RESETTING ->
+                    BigLine(if (state.canSpeakEarly) "Go ahead, speak" else "Just a moment...", compact)
                 VoiceState.LISTENING, VoiceState.PROCESSING, VoiceState.SPEAKING -> SessionTimer(sessionStartMs, compact)
             }
             VoiceRibbon(

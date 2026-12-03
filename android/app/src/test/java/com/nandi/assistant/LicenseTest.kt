@@ -5,6 +5,7 @@ import com.nandi.assistant.license.ActivationResult
 import com.nandi.assistant.license.CheckResult
 import com.nandi.assistant.license.LicenseCache
 import com.nandi.assistant.license.LicenseManager
+import com.nandi.assistant.license.LicenseProfile
 import com.nandi.assistant.license.LicenseRemote
 import com.nandi.assistant.license.LicenseState
 import kotlinx.coroutines.runBlocking
@@ -24,6 +25,7 @@ class LicenseTest {
     ) : LicenseRemote {
         var checks = 0
         var activations = mutableListOf<String>()
+        override var lastProfile: LicenseProfile? = null
         override suspend fun check(): CheckResult { checks++; return check }
         override suspend fun activate(code: String): ActivationResult { activations += code; return activation }
     }
@@ -32,6 +34,7 @@ class LicenseTest {
         override var activated = false
         override var revoked = false
         override var lastVerified = 0L
+        override var profile: LicenseProfile? = null
     }
 
     private var now = 10_000_000_000L
@@ -72,6 +75,43 @@ class LicenseTest {
     @Test fun codesAreShownInGroups() {
         assertEquals("NANDI-ABCD-2345-WXYZ", ActivationCode.display("ABCD2345WXYZ"))
         assertEquals("NANDI-ABCD-23", ActivationCode.formatTyping("nandiabcd23"))
+    }
+
+    // ---- profile ----
+
+    private val day = 24L * 60 * 60 * 1000
+
+    @Test fun thePlanIsNamedFromTheCodeOrItsNote() {
+        val website = LicenseProfile("C", note = "Website: Asha <asha@example.com>", createdAt = 0, validUntil = 30 * day)
+        assertEquals("Paid", website.planName)
+        assertEquals("asha@example.com", website.contactEmail)
+        val trial = LicenseProfile("C", note = "Free trial: Asha <asha@example.com>", createdAt = 0, validUntil = day)
+        assertEquals("Free trial", trial.planName)
+        assertEquals("Paid", trial.copy(validUntil = 31 * day).planName)
+        assertEquals("Complimentary", LicenseProfile("C", plan = "free").planName)
+        assertEquals("Lifetime", LicenseProfile("C", note = "for a friend").planName)
+        assertNull(LicenseProfile("C", note = "call <a@b.com> later").contactEmail)
+    }
+
+    @Test fun timeLeftCountsDaysThenHours() {
+        val profile = LicenseProfile("C", validUntil = 30 * day)
+        assertEquals("30 days left", profile.timeLeft(1))
+        assertEquals("1 day left", profile.timeLeft(29 * day))
+        assertEquals("2 hours left", profile.timeLeft(30 * day - 2 * 60 * 60 * 1000))
+        assertEquals("Ended", profile.timeLeft(30 * day))
+        assertEquals("No end date", LicenseProfile("C").timeLeft(0))
+    }
+
+    @Test fun theProfileIsKeptForOfflineUseAndDroppedWhenThePhoneIsRemoved() = runBlocking {
+        remote.check = CheckResult.REGISTERED
+        remote.lastProfile = LicenseProfile("C", name = "Asha")
+        val license = manager()
+        license.refresh()
+        assertEquals("Asha", manager().profile.value?.name)
+        remote.check = CheckResult.NOT_REGISTERED
+        license.refresh(force = true)
+        assertNull(license.profile.value)
+        assertNull(cache.profile)
     }
 
     // ---- state ----

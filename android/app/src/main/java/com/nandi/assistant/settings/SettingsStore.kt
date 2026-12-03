@@ -21,7 +21,6 @@ import javax.inject.Singleton
 data class AssistantSettings(
     val assistantName: String = DEFAULT_ASSISTANT_NAME,
     val voiceName: String = AssistantOptions.defaultVoice,
-    val languageCode: String = AssistantOptions.defaultLanguageCode,
     val liveModel: String = AssistantOptions.defaultLiveModel,
     val micSensitivity: MicSensitivity = MicSensitivity.MEDIUM,
     val bargeInEnabled: Boolean = true,
@@ -30,7 +29,6 @@ data class AssistantSettings(
     val topChunks: Int = AssistantOptions.defaultTopChunks,
     val matchStrictness: MatchStrictness = MatchStrictness.BALANCED,
     val nearbySections: Boolean = true,
-    val thinkingLevel: AssistantOptions.ThinkingLevel = AssistantOptions.ThinkingLevel.MINIMAL,
     /** True when [voiceName] was picked from Google's online voice library, which is only asked for male voices. */
     val libraryVoice: Boolean = false
 ) {
@@ -51,8 +49,6 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     private object Keys {
         val voice = stringPreferencesKey("voice_name")
         val libraryVoice = booleanPreferencesKey("voice_from_library")
-        val thinking = stringPreferencesKey("thinking_level")
-        val language = stringPreferencesKey("language_code")
         val model = stringPreferencesKey("live_model")
         val mic = stringPreferencesKey("mic_sensitivity")
         val bargeIn = booleanPreferencesKey("barge_in")
@@ -73,8 +69,6 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
                 assistantName = defaults.assistantName,
                 voiceName = prefs[Keys.voice]?.takeIf { fromLibrary || AssistantOptions.isApprovedVoice(it) } ?: defaults.voiceName,
                 libraryVoice = fromLibrary,
-                thinkingLevel = AssistantOptions.ThinkingLevel.fromStoredValue(prefs[Keys.thinking]),
-                languageCode = prefs[Keys.language]?.takeIf(AssistantOptions::isApprovedLanguage) ?: defaults.languageCode,
                 liveModel = prefs[Keys.model]?.takeIf(AssistantOptions::isApprovedLiveModel) ?: defaults.liveModel,
                 micSensitivity = MicSensitivity.fromStoredValue(prefs[Keys.mic]),
                 bargeInEnabled = prefs[Keys.bargeIn] ?: defaults.bargeInEnabled,
@@ -100,14 +94,6 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
             it[Keys.voice] = voiceId
             it[Keys.libraryVoice] = true
         }
-    }
-
-    suspend fun setThinkingLevel(level: AssistantOptions.ThinkingLevel) {
-        context.settingsDataStore.edit { it[Keys.thinking] = level.name }
-    }
-
-    suspend fun setLanguage(code: String) {
-        if (AssistantOptions.isApprovedLanguage(code)) context.settingsDataStore.edit { it[Keys.language] = code }
     }
 
     suspend fun setLiveModel(id: String) {
