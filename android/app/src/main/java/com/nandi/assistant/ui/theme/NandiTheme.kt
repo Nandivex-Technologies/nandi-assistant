@@ -83,14 +83,14 @@ private fun colorSchemeFor(p: NandiPalette) =
         )
     }
 
-/** Every button: a slight corner, about 12% of the button height, instead of a full pill. */
-val AppButtonShape = RoundedCornerShape(6.dp)
+/** Every button is a full pill, like the buttons on the NandiVex website. */
+val AppButtonShape = RoundedCornerShape(50)
 
 // Softer, rounder corners everywhere: text fields, menus and dialogs all read these.
 private val NandiShapes = Shapes(
     extraSmall = RoundedCornerShape(12.dp),
     small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(18.dp),
+    medium = RoundedCornerShape(16.dp),
     large = RoundedCornerShape(24.dp),
     extraLarge = RoundedCornerShape(28.dp)
 )

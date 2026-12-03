@@ -47,8 +47,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nandi.assistant.knowledge.images.ImageLibrary
 import com.nandi.assistant.knowledge.store.LibraryImage
-import com.nandi.assistant.ui.components.SettingsHeading
-import com.nandi.assistant.ui.components.SettingsHint
+import com.nandi.assistant.ui.components.ListActionRow
+import com.nandi.assistant.ui.components.ListDivider
+import com.nandi.assistant.ui.components.ListEmptyRow
+import com.nandi.assistant.ui.components.ListGroup
+import com.nandi.assistant.ui.components.SectionLabel
 import com.nandi.assistant.ui.components.nandiTextFieldColors
 import com.nandi.assistant.ui.icons.NandiIcons
 import com.nandi.assistant.ui.theme.AppButtonShape
@@ -56,7 +59,8 @@ import com.nandi.assistant.ui.theme.NandiAccent
 import com.nandi.assistant.ui.theme.NandiError
 import com.nandi.assistant.ui.theme.NandiSurfaceElevated
 import com.nandi.assistant.ui.theme.NandiTextMuted
-import com.nandi.assistant.ui.theme.NandiTextSecondary
+import com.nandi.assistant.ui.theme.NandiTextPrimary
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -75,31 +79,23 @@ fun ImagesSection(viewModel: AdminViewModel) {
         if (uri != null) viewModel.pickedImage(uri)
     }
 
-    Spacer(Modifier.height(24.dp))
-    SettingsHeading("Pictures")
-    SettingsHint("Add a picture with a short description. When someone asks to see it, Nandi shows it on screen.")
-    Spacer(Modifier.height(8.dp))
-    OutlinedButton(
-        shape = AppButtonShape,
-        onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-    ) {
-        Icon(NandiIcons.Image, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text("Add picture")
-    }
-    Spacer(Modifier.height(12.dp))
-    if (images.isEmpty()) {
-        SettingsHint("No pictures yet.")
-    } else {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            images.forEach { image ->
-                ImageCard(
-                    image, viewModel.imageFile(image.id),
-                    onToggle = { viewModel.setImageEnabled(image, it) },
-                    onEdit = { editing = image },
-                    onDelete = { pendingDelete = image }
-                )
-            }
+    SectionLabel("Pictures", "Add a picture with a short description. When someone asks to see it, Nandi shows it on screen.")
+    ListGroup {
+        if (images.isEmpty()) {
+            ListEmptyRow("No pictures yet.")
+            ListDivider()
+        }
+        images.forEach { image ->
+            ImageRow(
+                image, viewModel.imageFile(image.id),
+                onToggle = { viewModel.setImageEnabled(image, it) },
+                onEdit = { editing = image },
+                onDelete = { pendingDelete = image }
+            )
+            ListDivider()
+        }
+        ListActionRow("Add picture", NandiIcons.Image) {
+            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
     }
 
@@ -133,7 +129,7 @@ fun ImagesSection(viewModel: AdminViewModel) {
 }
 
 @Composable
-private fun ImageCard(
+private fun ImageRow(
     image: LibraryImage, file: File, onToggle: (Boolean) -> Unit, onEdit: () -> Unit, onDelete: () -> Unit
 ) {
     val thumbnail by produceState<ImageBitmap?>(null, file.path) {
@@ -143,36 +139,29 @@ private fun ImageCard(
             }.getOrNull()
         }
     }
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = NandiSurfaceElevated),
-        border = BorderStroke(1.dp, NandiAccent.copy(alpha = 0.38f)),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)).background(NandiAccent.copy(alpha = 0.12f))) {
-                thumbnail?.let {
-                    Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(56.dp))
-                }
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(NandiAccent.copy(alpha = 0.12f))) {
+            thumbnail?.let {
+                Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp))
             }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(image.title, color = NandiTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    image.description, style = MaterialTheme.typography.bodySmall, color = NandiTextMuted,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis
-                )
-                if (!image.embedded) {
-                    Text(
-                        "Matched by keywords only. Edit and save to retry.",
-                        style = MaterialTheme.typography.bodySmall, color = NandiTextMuted
-                    )
-                }
-            }
-            Switch(checked = image.enabled, onCheckedChange = onToggle)
-            IconButton(onClick = onEdit) { Icon(NandiIcons.Edit, contentDescription = "Edit ${image.title}", tint = NandiTextMuted) }
-            IconButton(onClick = onDelete) { Icon(NandiIcons.Delete, contentDescription = "Delete ${image.title}", tint = NandiError) }
         }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(image.title, color = NandiTextPrimary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                image.description, style = MaterialTheme.typography.bodySmall, color = NandiTextMuted,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            if (!image.embedded) {
+                Text(
+                    "Matched by keywords only. Edit and save to retry.",
+                    style = MaterialTheme.typography.bodySmall, color = NandiTextMuted
+                )
+            }
+        }
+        Switch(checked = image.enabled, onCheckedChange = onToggle)
+        IconButton(onClick = onEdit) { Icon(NandiIcons.Edit, contentDescription = "Edit ${image.title}", tint = NandiTextMuted) }
+        IconButton(onClick = onDelete) { Icon(NandiIcons.Delete, contentDescription = "Delete ${image.title}", tint = NandiError) }
     }
 }
 

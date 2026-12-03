@@ -13,6 +13,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.nandi.assistant.ui.NandiNavHost
 import com.nandi.assistant.ui.VoiceViewModel
 import com.nandi.assistant.ui.theme.ActivePalette
@@ -40,6 +43,11 @@ class MainActivity : ComponentActivity() {
         paletteFor(ThemePrefs.load(this), systemIsDark()).also {
             ActivePalette.current = it
             applyWindowColors(this, it)
+        }
+        // Full-screen: hide the status bar (clock, battery, notification icons). A swipe down from the top shows it briefly.
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.statusBars())
         }
         setContent {
             var themeMode by remember { mutableStateOf(ThemePrefs.load(this@MainActivity)) }

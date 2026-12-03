@@ -40,14 +40,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nandi.assistant.knowledge.store.Dataset
 import com.nandi.assistant.knowledge.store.DatasetStatus
 import com.nandi.assistant.ui.components.PageColumn
-import com.nandi.assistant.ui.components.SettingsHeading
+import com.nandi.assistant.ui.components.ListActionRow
+import com.nandi.assistant.ui.components.ListDivider
+import com.nandi.assistant.ui.components.ListEmptyRow
+import com.nandi.assistant.ui.components.ListGroup
+import com.nandi.assistant.ui.components.SectionLabel
 import com.nandi.assistant.ui.components.SettingsHint
 import com.nandi.assistant.ui.theme.AppButtonShape
 import com.nandi.assistant.ui.theme.NandiAccent
 import com.nandi.assistant.ui.theme.NandiError
 import com.nandi.assistant.ui.theme.NandiSurfaceElevated
 import com.nandi.assistant.ui.theme.NandiTextMuted
+import com.nandi.assistant.ui.theme.NandiTextPrimary
 import com.nandi.assistant.ui.theme.NandiTextSecondary
+import androidx.compose.ui.unit.sp
 
 /**
  * Knowledge documents: one "Add document" button, a progress block while a file is being
@@ -77,40 +83,30 @@ fun DocumentsTab(viewModel: AdminViewModel, modifier: Modifier = Modifier) {
     } ?: datasets.firstOrNull { it.status == DatasetStatus.QUEUED }
 
     PageColumn(modifier) {
-        SettingsHeading("Knowledge documents")
-        OutlinedButton(
-            shape = AppButtonShape,
-            onClick = { picker.launch(PICKER_TYPES) },
-            enabled = working == null && hasKey
-        ) {
-            Icon(NandiIcons.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("Add document")
-        }
-        if (!hasKey) {
-            Spacer(Modifier.height(8.dp))
-            SettingsHint(AdminViewModel.NO_KEY_MESSAGE)
-        }
-        Spacer(Modifier.height(12.dp))
-
+        SectionLabel("Documents")
         if (working != null) {
             PreparingBlock(working)
             Spacer(Modifier.height(12.dp))
         }
-
-        if (datasets.isEmpty()) {
-            SettingsHint("No documents yet.")
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                datasets.forEach { dataset ->
-                    DocumentCard(
-                        dataset,
-                        onEdit = { viewModel.startEdit(dataset) },
-                        onRetry = { viewModel.retry(dataset) },
-                        onDelete = { pendingDelete = dataset }
-                    )
-                }
+        ListGroup {
+            if (datasets.isEmpty()) {
+                ListEmptyRow("No documents yet.")
+                ListDivider()
             }
+            datasets.forEach { dataset ->
+                DocumentRow(
+                    dataset,
+                    onEdit = { viewModel.startEdit(dataset) },
+                    onRetry = { viewModel.retry(dataset) },
+                    onDelete = { pendingDelete = dataset }
+                )
+                ListDivider()
+            }
+            ListActionRow("Add document", NandiIcons.UploadFile, enabled = working == null && hasKey) { picker.launch(PICKER_TYPES) }
+        }
+        if (!hasKey) {
+            Spacer(Modifier.height(8.dp))
+            SettingsHint(AdminViewModel.NO_KEY_MESSAGE, Modifier.padding(horizontal = 4.dp))
         }
         ImagesSection(viewModel)
     }
@@ -175,43 +171,32 @@ private fun PreparingBlock(dataset: Dataset) {
 }
 
 @Composable
-private fun DocumentCard(dataset: Dataset, onEdit: () -> Unit, onRetry: () -> Unit, onDelete: () -> Unit) {
+private fun DocumentRow(dataset: Dataset, onEdit: () -> Unit, onRetry: () -> Unit, onDelete: () -> Unit) {
     val failed = dataset.status == DatasetStatus.FAILED
     val waiting = dataset.status == DatasetStatus.WAITING_FOR_NETWORK
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = NandiSurfaceElevated),
-        border = BorderStroke(1.dp, (if (failed) NandiError else NandiAccent).copy(alpha = 0.38f)),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    NandiIcons.Document,
-                    contentDescription = null,
-                    tint = NandiAccent,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(dataset.title, color = NandiTextSecondary, modifier = Modifier.weight(1f), maxLines = 2)
-                if (dataset.status == DatasetStatus.READY) {
-                    IconButton(onClick = onEdit) {
-                        Icon(NandiIcons.Edit, contentDescription = "Edit ${dataset.title}", tint = NandiTextMuted)
-                    }
-                }
-                IconButton(onClick = onDelete) {
-                    Icon(NandiIcons.Delete, contentDescription = "Delete ${dataset.title}", tint = NandiError)
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Icon(NandiIcons.Document, contentDescription = null, tint = NandiAccent, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(12.dp))
+            Text(dataset.title, color = NandiTextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f), maxLines = 2)
+            if (dataset.status == DatasetStatus.READY) {
+                IconButton(onClick = onEdit) {
+                    Icon(NandiIcons.Edit, contentDescription = "Edit ${dataset.title}", tint = NandiTextMuted)
                 }
             }
-            // A finished document shows only its name. A problem needs a line of explanation.
-            if (failed || waiting) {
-                Text(
-                    DatasetLabels.status(dataset),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (failed) NandiError else NandiTextMuted
-                )
-                if (failed) TextButton(onClick = onRetry) { Text("Try again") }
+            IconButton(onClick = onDelete) {
+                Icon(NandiIcons.Delete, contentDescription = "Delete ${dataset.title}", tint = NandiError)
             }
+        }
+        // A finished document shows only its name. A problem needs a line of explanation.
+        if (failed || waiting) {
+            Text(
+                DatasetLabels.status(dataset),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (failed) NandiError else NandiTextMuted,
+                modifier = Modifier.padding(bottom = 6.dp)
+            )
+            if (failed) TextButton(onClick = onRetry) { Text("Try again") }
         }
     }
 }

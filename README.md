@@ -11,7 +11,7 @@ Nandi is an Android voice assistant that answers only from the documents you giv
 - The assistant system prompt is rebuilt automatically whenever a document is added, removed or toggled.
 - Documents are prepared one at a time and each chunk is embedded one request at a time, paced under the 100 requests per minute Gemini limit.
 - In-app updates from a private S3 bucket behind CloudFront, with a parallel download and a SHA-256 check.
-- Per-phone activation codes managed from an owner web page (Firebase Auth and Firestore).
+- Per-phone activation codes, managed from the NandiVex platform (Firebase Auth and Firestore).
 
 ## Tech stack
 
@@ -23,7 +23,6 @@ Kotlin, Jetpack Compose and Material 3, Hilt, WorkManager, ObjectBox, OkHttp, Ge
 |---|---|
 | `android/` | The Android app and its unit tests |
 | `firebase/` | Firestore rules and the phone licence notes |
-| `web/owner/` | Owner page that creates and removes activation codes |
 | `tools/nandi-codes/` | Command line helper for activation codes |
 | `infra/` | CloudFormation template for the update server |
 | `docs/` | Privacy policy draft and release guide |

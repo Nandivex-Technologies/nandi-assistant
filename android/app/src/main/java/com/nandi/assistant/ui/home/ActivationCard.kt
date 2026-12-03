@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nandi.assistant.license.LicenseState
 import com.nandi.assistant.ui.VoiceViewModel
@@ -31,10 +32,11 @@ import com.nandi.assistant.ui.VoiceViewModel
 @Composable
 fun ActivationCard(state: LicenseState, viewModel: VoiceViewModel) {
     val activation by viewModel.activation.collectAsStateWithLifecycle()
-    var code by remember { mutableStateOf("") }
+    var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue("")) }
+    val code = field.text
 
     Column(
-        Modifier.fillMaxWidth().padding(bottom = 24.dp),
+        Modifier.fillMaxWidth().padding(bottom = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -50,17 +52,29 @@ fun ActivationCard(state: LicenseState, viewModel: VoiceViewModel) {
                 )
                 OutlinedButton(onClick = viewModel::retryLicenseCheck) { Text("Try again") }
             }
-            else -> {
+            LicenseState.EXPIRED -> {
                 Text(
-                    if (state == LicenseState.REVOKED) "This phone has been removed by the owner. Enter a new activation code to use the assistant again."
-                    else "Enter the activation code you received from the owner to use this assistant on this phone.",
+                    "Your Nandi access has ended. Renew it at nandivex.com and tap Try again. Your activation code stays the same.",
                     style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center
                 )
+                OutlinedButton(onClick = viewModel::retryLicenseCheck) { Text("Try again") }
+            }
+            else -> {
+                Text(
+                    "Enter the activation code you received to use Nandi on this phone.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 OutlinedTextField(
-                    value = code,
-                    onValueChange = { code = it.take(20) },
-                    label = { Text("Activation code") },
-                    placeholder = { Text("NANDI-XXXX-XXXX") },
+                    value = field,
+                    onValueChange = {
+                        val text = com.nandi.assistant.license.ActivationCode.formatTyping(it.text)
+                        // Keep the cursor at the end so fast typing or pasting never lands in the middle.
+                        field = androidx.compose.ui.text.input.TextFieldValue(text, androidx.compose.ui.text.TextRange(text.length))
+                    },
+                    placeholder = { Text("NANDI-XXXX-XXXX-XXXX", fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, letterSpacing = 1.sp) },
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, letterSpacing = 1.sp),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
                     modifier = Modifier.fillMaxWidth()
@@ -69,7 +83,7 @@ fun ActivationCard(state: LicenseState, viewModel: VoiceViewModel) {
                 if (activation.running) {
                     CircularProgressIndicator()
                 } else {
-                    Button(enabled = code.isNotBlank(), onClick = { viewModel.activate(code) }, modifier = Modifier.fillMaxWidth()) {
+                    Button(enabled = com.nandi.assistant.license.ActivationCode.normalise(code) != null, onClick = { viewModel.activate(code) }, modifier = Modifier.fillMaxWidth()) {
                         Text("Activate")
                     }
                 }

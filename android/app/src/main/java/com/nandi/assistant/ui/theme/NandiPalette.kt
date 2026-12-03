@@ -27,38 +27,38 @@ class NandiPalette(
     val textMuted: Color
 )
 
-// Light: Nandi blue on a cold steel-grey page, near-black text.
+// Light: the NandiVex purple on a soft lavender page, as on the website and web apps.
 val LightPalette = NandiPalette(
     dark = false,
-    background = Color(0xFFEEF1F4),
+    background = Color(0xFFF7F3FD),
     surface = Color(0xFFFFFFFF),
-    surfaceElevated = Color(0xFFE4E8ED),
-    outline = Color(0xFFCDD4DC),
-    fieldBackground = Color(0xFFE8ECF0),
-    selectedBg = Color(0xFFE1E7FF),
-    accent = Color(0xFF2F49D8),
-    accentFill = Color(0xFF3D5AFE),
+    surfaceElevated = Color(0xFFEDE3FB),
+    outline = Color(0xFFE6DEF2),
+    fieldBackground = Color(0xFFF7F3FD),
+    selectedBg = Color(0xFFEDE3FB),
+    accent = Color(0xFF7A3CE0),
+    accentFill = Color(0xFF7A3CE0),
     error = Color(0xFFB3261E),
-    textPrimary = Color(0xFF12151A),
-    textSecondary = Color(0xFF444C58),
-    textMuted = Color(0xFF5F6876)
+    textPrimary = Color(0xFF1B1426),
+    textSecondary = Color(0xFF4A4258),
+    textMuted = Color(0xFF655C75)
 )
 
-// Dark: the same blue on a gunmetal page, soft off-white text.
+// Dark: the same purple on the deep night page.
 val DarkPalette = NandiPalette(
     dark = true,
-    background = Color(0xFF0C0E12),
-    surface = Color(0xFF14171D),
-    surfaceElevated = Color(0xFF1C2028),
-    outline = Color(0xFF2B313B),
-    fieldBackground = Color(0xFF171B22),
-    selectedBg = Color(0xFF1A2040),
-    accent = Color(0xFF8C9EFF),
-    accentFill = Color(0xFF3D5AFE),
+    background = Color(0xFF150E24),
+    surface = Color(0xFF1E1631),
+    surfaceElevated = Color(0xFF2A2040),
+    outline = Color(0xFF3A2E54),
+    fieldBackground = Color(0xFF1E1631),
+    selectedBg = Color(0xFF2E2150),
+    accent = Color(0xFFC9A0FF),
+    accentFill = Color(0xFF7A3CE0),
     error = Color(0xFFFF8A80),
-    textPrimary = Color(0xFFECEFF3),
-    textSecondary = Color(0xFFB4BCC8),
-    textMuted = Color(0xFF8A93A1)
+    textPrimary = Color(0xFFF3EEFB),
+    textSecondary = Color(0xFFC4BBD3),
+    textMuted = Color(0xFF9A90AD)
 )
 
 /** The palette in use. A snapshot state, so every screen that read a colour redraws when the theme changes. */

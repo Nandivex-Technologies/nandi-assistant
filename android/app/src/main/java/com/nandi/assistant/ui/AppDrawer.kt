@@ -48,6 +48,7 @@ enum class NavPage(val label: String, val icon: ImageVector) {
     KNOWLEDGE("Knowledge", NandiIcons.DocumentOutline),
     SETTINGS("Settings", NandiIcons.Settings),
     UPDATE("Update", NandiIcons.SystemUpdate),
+    LEGAL("Privacy & Terms", NandiIcons.Lock),
     ABOUT("About", NandiIcons.Info)
 }
 
@@ -128,7 +129,7 @@ private fun NavRow(page: NavPage, selected: Boolean, badge: Boolean, onClick: ()
 @Composable
 private fun DrawerHeader(assistantName: String) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Image(painterResource(R.drawable.nirman_emblem), contentDescription = BrandConfig.COMPANY_NAME, modifier = Modifier.size(44.dp))
+        Image(painterResource(R.drawable.nandi_emblem), contentDescription = BrandConfig.COMPANY_NAME, modifier = Modifier.size(44.dp))
         Spacer(Modifier.size(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -152,7 +153,8 @@ fun AppTopBar(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier.statusBarsPadding().fillMaxWidth().height(AppTopBarHeight).padding(horizontal = 8.dp),
+        // The status bar is hidden, so keep the same breathing room at the top that it used to take.
+        modifier.padding(top = 44.dp).fillMaxWidth().height(AppTopBarHeight).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         val shape = RoundedCornerShape(13.dp)
