@@ -24,7 +24,7 @@ Nandi is never published on Google Play. It is installed by hand and updated thr
 
 ## Each release
 
-1. Raise `appVersionCode` and `appVersionName` (Gradle properties or the defaults in `android/app/build.gradle.kts`).
+1. Raise `versionName` in `android/version.properties` and write `android/release-notes.txt`.
 2. Run the checks.
 
    ```bash
@@ -69,18 +69,14 @@ The app reads `latest.json` from there and
 offers a newer version on the home screen. Android always asks the person to confirm the install, and it accepts the file only
 if it is signed with the same key as the installed app. The app also checks the file size and SHA-256 from `latest.json`.
 
-1. Commit and push the changes to `main`, and wait for the Android workflow to turn green.
-2. Tag the release. The tag message becomes the release notes:
-
-   ```bash
-   git tag -a v1.2.0 -m "Faster answers and a new Settings page"
-   git push origin v1.2.0
-   ```
-
-   The version code is made from the tag (1.2.0 is 10200), so a tag must be higher than the last one. Minor and patch
-   numbers stay below 100.
-3. To make everyone update before using the app again, add a line `min-version: 1.2.0` to the tag message. Installed
-   builds older than that show only the update card.
+1. In the pull request, raise `versionName` in `android/version.properties` and write what is new in
+   `android/release-notes.txt`. The `version` check fails a pull request that changes the app without both. Pull requests
+   that change only docs, tests or logs need neither.
+2. Merge it. The Auto release workflow (`.github/workflows/auto-release.yml`) tags `main` with that version and starts
+   the Release workflow on the tag. Nothing is tagged by hand. The version code is made from the name (1.2.0 is 10200),
+   and minor and patch numbers stay below 100.
+3. To make everyone update before using the app again, set `minVersion` in `android/version.properties`. Installed
+   builds older than that show only the update card. Empty it again in a later release if it is no longer wanted.
 4. The workflow builds and signs the APK, checks its signature, waits for the tests of that commit to pass, then uploads
    `apk/nandi-<version>.apk` and finally `latest.json` to the bucket. It signs in to AWS with GitHub's OIDC token and the
    role `nira-release-publisher`, which can be used only by `v*` tags of this repository and can only write `apk/*` and

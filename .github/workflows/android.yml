@@ -11,14 +11,26 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request stops the older run. Runs on main are all kept, because each release waits for its own.
 concurrency:
-  group: android-${{ github.ref }}
+  group: android-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: true
 
 # Tests, lint and the release build are independent, so they run side by side instead of one after the other.
 # google-services.json and the release keystore are never in the repo, so these builds have no Firebase and are unsigned.
 # Signed builds are made by the Release workflow.
 jobs:
+  # A pull request that changes the app must name the version that merging it will release.
+  version:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: bash tools/version/version.sh check "origin/${{ github.base_ref }}"
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30

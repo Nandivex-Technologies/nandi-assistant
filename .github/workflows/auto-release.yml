@@ -1,0 +1,40 @@
+name: Auto release
+
+# A push to main with a version that has no tag yet creates the tag and starts the Release workflow on it, at the same
+# time as the tests, which Release waits for before it publishes.
+on:
+  push:
+    branches: [main]
+    paths-ignore: [track.md]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tag the new version
+        id: version
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash tools/version/version.sh tag >> "$GITHUB_OUTPUT"
+      # A tag pushed by a workflow does not start other workflows by itself, so Release is started here. It runs on the
+      # tag, which is the only ref the publishing role accepts.
+      - name: Start the release
+        if: steps.version.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "${{ steps.version.outputs.tag }}"
