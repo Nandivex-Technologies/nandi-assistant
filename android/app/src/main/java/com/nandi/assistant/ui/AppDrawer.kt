@@ -49,6 +49,7 @@ enum class NavPage(val label: String, val icon: ImageVector) {
     HOME("Home", NandiIcons.Home),
     KNOWLEDGE("Knowledge", NandiIcons.DocumentOutline),
     SETTINGS("Settings", NandiIcons.Settings),
+    HELP("Help & Support", NandiIcons.Help),
     LEGAL("Privacy & Terms", NandiIcons.Lock),
     ABOUT("About", NandiIcons.Info),
     /** Opened from the owner's card at the bottom of the menu. */
