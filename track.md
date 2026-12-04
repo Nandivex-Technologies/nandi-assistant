@@ -164,3 +164,6 @@ Naye entries neeche add hote hain. Purani lines edit mat karo.
 [2026-12-04 10:01:39 IST] [Claude] Squash-merged nandi-assistant PR 8 (UI refresh, About page, prompt developer line, new logo) into main after all 7 CI checks passed.
 [2026-12-04 10:10:11 IST] [Claude] Released v1.5.0 by tagging main (89e80ef); the Release workflow passed and latest.json and the APK on updates.nandivex.com match in version, size and SHA-256 (release APK not installed on a phone).
 [2026-12-04 10:17:32 IST] [Claude] Committed the pending PR 8 and v1.5.0 release log entries on branch chore/track-log-v150 for a PR into main.
+[2026-12-04 10:20:45 IST] [Claude] Squash-merged nandi-assistant PR 9 (track.md log entries) into main after all 7 CI checks passed.
+[2026-12-04 10:35:58 IST] [Claude] Redesigned the first-run setup screen (one title, card and main button per step, step dots, auto-advance after activation) on branch feature/setup-screen; tests and build passed, checked in a temporary side-by-side preview app that was then removed (uncommitted).
+[2026-12-04 10:36:37 IST] [Claude] Committed the setup screen redesign on feature/setup-screen for a PR into main.

@@ -2,12 +2,9 @@ package com.nandi.assistant.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -26,7 +23,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nandi.assistant.license.LicenseState
+import com.nandi.assistant.ui.SetupButton
 import com.nandi.assistant.ui.VoiceViewModel
+import com.nandi.assistant.ui.components.nandiTextFieldColors
 
 /** Shown instead of the mic while this phone is not registered. */
 @Composable
@@ -36,7 +35,7 @@ fun ActivationCard(state: LicenseState, viewModel: VoiceViewModel) {
     val code = field.text
 
     Column(
-        Modifier.fillMaxWidth().padding(bottom = 4.dp),
+        Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -60,12 +59,6 @@ fun ActivationCard(state: LicenseState, viewModel: VoiceViewModel) {
                 OutlinedButton(onClick = viewModel::retryLicenseCheck) { Text("Try again") }
             }
             else -> {
-                Text(
-                    "Enter the activation code you received to use Nandi on this phone.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth()
-                )
                 OutlinedTextField(
                     value = field,
                     onValueChange = {
@@ -76,19 +69,19 @@ fun ActivationCard(state: LicenseState, viewModel: VoiceViewModel) {
                     placeholder = { Text("NANDI-XXXX-XXXX-XXXX", fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, letterSpacing = 1.sp) },
                     textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, letterSpacing = 1.sp),
                     singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = nandiTextFieldColors(),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
                     modifier = Modifier.fillMaxWidth()
                 )
                 activation.message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                if (activation.running) {
-                    CircularProgressIndicator()
-                } else {
-                    Button(enabled = com.nandi.assistant.license.ActivationCode.normalise(code) != null, onClick = { viewModel.activate(code) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Activate")
-                    }
-                }
+                SetupButton(
+                    "Activate",
+                    enabled = com.nandi.assistant.license.ActivationCode.normalise(code) != null,
+                    busy = activation.running,
+                    onClick = { viewModel.activate(code) }
+                )
             }
         }
-        Spacer(Modifier.height(4.dp))
     }
 }
