@@ -167,3 +167,5 @@ Naye entries neeche add hote hain. Purani lines edit mat karo.
 [2026-12-04 10:20:45 IST] [Claude] Squash-merged nandi-assistant PR 9 (track.md log entries) into main after all 7 CI checks passed.
 [2026-12-04 10:35:58 IST] [Claude] Redesigned the first-run setup screen (one title, card and main button per step, step dots, auto-advance after activation) on branch feature/setup-screen; tests and build passed, checked in a temporary side-by-side preview app that was then removed (uncommitted).
 [2026-12-04 10:36:37 IST] [Claude] Committed the setup screen redesign on feature/setup-screen for a PR into main.
+[2026-12-04 11:14:00 IST] [Claude] Corrected the in-app Privacy Policy and Terms (LegalScreen.kt) and docs/PRIVACY_POLICY.md to match the v1.5.0 code on branch fix/in-app-privacy-text; unit tests passed, not checked on a phone (uncommitted).
+[2026-12-04 11:14:32 IST] [Claude] Committed the in-app privacy text corrections on fix/in-app-privacy-text for a PR into main.

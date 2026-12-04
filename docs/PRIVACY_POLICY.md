@@ -1,50 +1,54 @@
 # Privacy Policy for Nandi
 
-This is a draft for the app owner to review, fill in the bracketed parts and publish at a public web address. Nandi is not distributed through Google Play. It is not legal advice.
+Last updated: 4 December 2026
 
-Last updated: [date]
-App owner: Nirman Labs ([contact email])
+App owner: NandiVex Technologies (support@nandivex.com)
 
-## What the app does
+How NandiVex Technologies handles information in the Nandi app: what stays on your phone, what is sent to Google and what we keep. The same text is shown in the app (`ui/LegalScreen.kt`); change both together. It is not legal advice.
 
-Nandi is a voice assistant that answers questions only from documents that the owner of the app adds to it. The owner adds a personal Google Gemini API key in the app, and the app uses that key to talk to Google.
+## What stays on your phone
 
-## What stays on the device
+Your documents, their search data, your pictures and your Gemini API key are stored on this phone. The key is stored encrypted. It goes only to Google, with the requests the app makes, and is never sent to NandiVex Technologies. A copy of your activation details is kept on the phone for the Profile page. The app does not save your conversations to the phone.
 
-- The documents, their text sections, the search vectors made from them and the generated descriptions are stored only in the app's private storage on the phone.
-- The Gemini API key is stored encrypted with a key held in the Android Keystore.
-- The conversation shown on screen is kept in memory and is gone when the app closes.
+## What is sent to Google when you add content
 
-## What is stored in Firebase
+Using your key, the app sends Google Gemini what it needs to work. When you add a document, this is the whole PDF, or the text of a Word, text or Markdown file, followed by its sections to prepare search, and its title, section titles and a short excerpt to write a short description. For a picture, its title and description are sent; the picture itself stays on your phone. Editing sends the changed text again, and changing a document's title can send all its sections again.
 
-To make sure the app runs only on phones approved by the owner, each phone signs in to Firebase without an account (an anonymous id) and, after the owner gives it an activation code, stores a small record with that id, the phone model, the code and the times of activation and last use. The owner can see and delete these records. No documents, questions or audio are stored there.
+## What is sent to Google during a conversation
 
-Nothing from this list is uploaded to the app owner or to any server run by the app owner.
+Your voice, the search questions, the passages found with their document titles, section names and page numbers, and the titles of your documents and pictures with the documents' short descriptions. While the app stays open, the text of your recent conversation can be sent again when a new connection starts. The date and time on your phone are sent when a reply needs them. Testing your key and listing extra voices also contact Google. Google handles all of this under its own terms for your key.
 
-## What is sent to Google
+## What we keep
 
-The app sends the following to Google's Gemini services, using the API key the owner entered:
+When you buy or start a free trial we keep the name, email and phone number you enter, your activation code, the payment or trial record and the plan dates. Your name, email, phone number and plan details are stored with the code in our licence database on Google Firebase. When the app is activated, that database also stores an anonymous id for the phone, the phone model and the times of activation and last use. We do not receive your documents, your questions or your voice.
 
-- **Voice conversations.** While a conversation is running, microphone audio and the assistant's spoken replies travel to and from the Gemini Live API.
-- **Document text.** When a document is added, the whole PDF (or the full text of a Word, text or Markdown file) is sent to a Gemini text model, which splits it into sections. The text of those sections is then sent to the Gemini embedding API to create search vectors, and a short excerpt is sent to a Gemini text model to write a one or two sentence description. Picture descriptions are sent to the embedding API too; the pictures themselves stay on the phone.
-- **Questions.** When the assistant looks something up, the text of the question is sent to the embedding API.
+## Payments
 
-Google handles this data under its own terms for the Gemini API and for the account that owns the key. Please read those terms. Depending on the plan of the key, Google may keep or use API data differently.
+Payments are handled by Razorpay. We do not see or store your card or bank details. We keep the payment reference and amount so we can match a payment to a code.
 
-## Crash reports and statistics
+## Crash reports and usage counts
 
-If the app was built with Firebase and the setting "Send crash reports" is on, the app sends crash reports (the technical stack trace) and a few counts such as "a document was added" to Firebase. These never contain questions, document text or the API key. The setting is off by default and can be turned on or off in Settings.
+Off unless you turn on "Send crash reports" in Settings. When on, the app sends crash reports and a few usage counts (a document was added, a document was deleted, a conversation was started) to Google Firebase. Firebase also records standard technical details of its own, such as the phone model, Android version, app use and an identifier for the installation. Your questions, documents and key are not included.
+
+## App updates
+
+The app checks updates.nandivex.com for a new version and downloads updates from there. Like any web request, this shows the server your IP address.
+
+## Sharing and retention
+
+We share information only with providers that help us run our business (for example email, payments and Google Firebase), or when the law requires it. We keep activation and purchase details only as long as needed for the purposes above.
+
+## Your choices
+
+You can remove your key, delete your documents and pictures or uninstall the app at any time. Uninstalling removes what is stored on the phone, not the activation and purchase details we keep. To access, correct or delete those, write to support@nandivex.com.
 
 ## Permissions
 
-- **Microphone** to hear questions.
-- **Internet** to reach Google.
+- **Microphone** (and audio settings) to hear questions and play replies.
+- **Internet** to reach Google, Firebase and the update server.
 - **Notifications** to show that a conversation or document preparation is running.
 - **Foreground service** so a conversation or a large document can continue with the screen off.
-
-## Deleting data
-
-Deleting a document in the admin screen removes it, its sections and its vectors from the phone. Removing the API key in settings deletes the saved key. Uninstalling the app or clearing its storage removes everything the app keeps.
+- **Install packages** to hand a downloaded update to Android's installer; you confirm each install.
 
 ## Children
 
@@ -52,4 +56,4 @@ The app is not directed to children.
 
 ## Changes and contact
 
-If this policy changes, the date above changes. Questions go to [contact email].
+If this policy changes, the date above changes. Questions go to support@nandivex.com.
