@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import com.nandi.assistant.ui.theme.ActivePalette
 import com.nandi.assistant.voice.session.VoiceState
 import kotlin.math.PI
 import kotlin.math.exp
@@ -84,7 +83,8 @@ fun VoiceRibbon(voiceState: VoiceState, amplitude: () -> Float, modifier: Modifi
         val p = phase.floatValue
         val strength = level.floatValue
         // The pale page needs a stronger wash than the dark one.
-        val boost = if (ActivePalette.current.dark) 1f else 1.7f
+        // A light page needs the see-through ribbon a little stronger to read well.
+        val boost = 1.7f
         val gradient = Brush.horizontalGradient(listOf(Color.Transparent, left, right, Color.Transparent))
         fun y(t: Float): Float = size.height * (0.5f +
             sin(t * 5.2f - p) * (0.07f + strength * 0.20f) +

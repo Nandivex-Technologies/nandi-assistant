@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -166,8 +165,6 @@ private fun DrawerHeader(assistantName: String) {
 fun AppTopBar(
     title: String,
     onMenuClick: () -> Unit,
-    isDarkTheme: Boolean,
-    onToggleTheme: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -192,12 +189,5 @@ fun AppTopBar(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
-        // Day and night switch.
-        IconButton(onClick = onToggleTheme) {
-            Icon(
-                if (isDarkTheme) NandiIcons.LightMode else NandiIcons.DarkMode,
-                contentDescription = if (isDarkTheme) "Switch to day theme" else "Switch to night theme"
-            )
-        }
     }
 }

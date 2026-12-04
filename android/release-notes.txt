@@ -1,2 +1,2 @@
-- New Help & Support page with answers to common questions, the Gemini key guide and email support.
-- If you get stuck during setup, you can email support from that screen.
+- Report a bug from inside the app with a short form, under Help & Support and on the setup screen.
+- A new, softer light look. The dark theme and its switch are gone.
