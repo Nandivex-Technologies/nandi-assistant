@@ -94,6 +94,10 @@ fun NandiNavHost(voice: VoiceViewModel) {
     LaunchedEffect(Unit) {
         val wanted = buildList {
             if (!hasMicPermission(context)) add(Manifest.permission.RECORD_AUDIO)
+            // Needed to route replies to Bluetooth earphones.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+            ) add(Manifest.permission.BLUETOOTH_CONNECT)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             ) add(Manifest.permission.POST_NOTIFICATIONS)

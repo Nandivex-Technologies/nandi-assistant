@@ -36,6 +36,7 @@ class CommunicationAudio(
     private var usedCommunicationDevice = false
     private var raisedVoiceCallVolume: Int? = null
     private var held = false
+    private var startedSco = false
 
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
         if (!held) return@OnAudioFocusChangeListener
@@ -92,6 +93,14 @@ class CommunicationAudio(
             previousSpeakerphoneOn?.let { audioManager.isSpeakerphoneOn = it }
         }
         usedCommunicationDevice = false
+        if (startedSco) {
+            @Suppress("DEPRECATION")
+            runCatching {
+                audioManager.isBluetoothScoOn = false
+                audioManager.stopBluetoothSco()
+            }
+            startedSco = false
+        }
         previousMode?.let { audioManager.mode = it }
         raisedVoiceCallVolume?.let { raised ->
             // Only undo the raise if nobody changed the volume since.
@@ -114,11 +123,27 @@ class CommunicationAudio(
         audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
         usedCommunicationDevice = false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val speaker = audioManager.availableCommunicationDevices
-                .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
-            usedCommunicationDevice = speaker != null && audioManager.setCommunicationDevice(speaker)
+            // Prefer a connected headset (wired, USB, Bluetooth) and only fall back to the loudspeaker.
+            val devices = audioManager.availableCommunicationDevices
+            val target = HEADSET_TYPES.firstNotNullOfOrNull { type -> devices.firstOrNull { it.type == type } }
+                ?: devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+            usedCommunicationDevice = target != null &&
+                runCatching { audioManager.setCommunicationDevice(target) }.getOrDefault(false)
         }
-        if (!usedCommunicationDevice) audioManager.isSpeakerphoneOn = true
+        if (!usedCommunicationDevice) {
+            val outputs = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            val wired = outputs.any { it.type in WIRED_TYPES }
+            val sco = outputs.any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
+            if (!wired && sco) {
+                @Suppress("DEPRECATION")
+                runCatching {
+                    audioManager.startBluetoothSco()
+                    audioManager.isBluetoothScoOn = true
+                    startedSco = true
+                }
+            }
+            audioManager.isSpeakerphoneOn = !wired && !sco
+        }
         // Some OEMs play assistant audio on the voice-call volume curve, and that stream can sit at 0 because the
         // user never touches it. Raise it to an audible floor so the first reply is not silent.
         if (audioManager.getStreamVolume(AudioManager.STREAM_VOICE_CALL) == 0) {
@@ -126,5 +151,24 @@ class CommunicationAudio(
             raisedVoiceCallVolume = raised
             audioManager.setStreamVolume(AudioManager.STREAM_VOICE_CALL, raised, 0)
         }
+    }
+
+    private companion object {
+        val WIRED_TYPES = setOf(
+            AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_USB_HEADSET,
+            AudioDeviceInfo.TYPE_USB_DEVICE
+        )
+
+        /** Communication-device types in order of preference. */
+        val HEADSET_TYPES = listOf(
+            AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_USB_HEADSET,
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            AudioDeviceInfo.TYPE_BLE_HEADSET,
+            AudioDeviceInfo.TYPE_HEARING_AID
+        )
     }
 }
