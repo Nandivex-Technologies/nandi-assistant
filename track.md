@@ -169,3 +169,8 @@ Naye entries neeche add hote hain. Purani lines edit mat karo.
 [2026-12-04 10:36:37 IST] [Claude] Committed the setup screen redesign on feature/setup-screen for a PR into main.
 [2026-12-04 11:14:00 IST] [Claude] Corrected the in-app Privacy Policy and Terms (LegalScreen.kt) and docs/PRIVACY_POLICY.md to match the v1.5.0 code on branch fix/in-app-privacy-text; unit tests passed, not checked on a phone (uncommitted).
 [2026-12-04 11:14:32 IST] [Claude] Committed the in-app privacy text corrections on fix/in-app-privacy-text for a PR into main.
+[2026-12-04 10:45:04 IST] [Claude] Squash-merged nandi-assistant PR 10 (setup screen redesign) into main after all 7 CI checks passed.
+[2026-12-04 10:50:38 IST] [Claude] Released v1.5.1 (setup screen redesign) by tagging main (844493a); the Release workflow passed and the published APK matches latest.json in size and SHA-256 (not installed on the phone, which was disconnected).
+[2026-12-04 11:23:25 IST] [Claude] Squash-merged nandi-assistant PR 11 (in-app Privacy Policy and Terms corrections) into main after all checks passed; not released yet.
+[2026-12-04 11:28:06 IST] [Claude] Released v1.5.2 (updated Privacy Policy and Terms) by tagging main (044c360); the Release workflow passed and the published APK matches latest.json in size and SHA-256 (not installed on a phone).
+[2026-12-04 12:08:20 IST] [Claude] Committed the track.md log lines for PR 10, PR 11 and releases v1.5.1 and v1.5.2 on branch chore/track-log-v1.5.2 for a PR into main.
