@@ -10,6 +10,7 @@ import com.nandi.assistant.settings.AssistantSettings
 import com.nandi.assistant.settings.SettingsStore
 import com.nandi.assistant.util.AppIdentity
 import com.nandi.assistant.voice.VoiceForegroundService
+import com.nandi.assistant.voice.audio.visualLevel
 import com.nandi.assistant.voice.audio.AudioPlayer
 import com.nandi.assistant.voice.audio.MicStreamer
 import com.nandi.assistant.voice.audio.PreConnectBuffer
@@ -539,9 +540,10 @@ class VoiceSessionController @Inject constructor(
 
         var player: AudioPlayer? = null
         val createdPlayer = AudioPlayer(
-            onPlaybackAmplitude = amplitude@{ amp ->
-                if (liveClient !== client || audioPlayer !== player) return@amplitude
-                _voiceLevel.value = amp
+            onPlaybackLevel = playbackLevel@{ level ->
+                if (liveClient !== client || audioPlayer !== player) return@playbackLevel
+                // Only a spoken reply drives the wave from the speaker; otherwise the microphone does.
+                if (_uiState.value.voiceState == VoiceState.SPEAKING) _voiceLevel.value = level
             },
             onPlaybackIdle = playbackIdle@{
                 // Callbacks can arrive after a reconnect or after this player was stopped. They must not unmute the
@@ -811,7 +813,7 @@ class VoiceSessionController @Inject constructor(
      */
     private fun onMicAmplitude(amp: Float) {
         if (_uiState.value.isMicMuted) return
-        if (_uiState.value.voiceState != VoiceState.SPEAKING) _voiceLevel.value = amp
+        if (_uiState.value.voiceState != VoiceState.SPEAKING) _voiceLevel.value = visualLevel(amp)
         val now = SystemClock.elapsedRealtime()
         if (amp >= SPEECH_AMPLITUDE_THRESHOLD) {
             lastLoudAtMs = now

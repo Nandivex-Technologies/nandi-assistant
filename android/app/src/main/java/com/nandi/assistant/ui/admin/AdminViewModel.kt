@@ -83,47 +83,75 @@ class AdminViewModel @Inject constructor(
         }
     }
 
-    // ---- Document editing ----
+    // ---- The open document ----
 
-    /** The document open in the edit dialog. [saving] and [error] belong to its save. */
-    data class EditState(
+    /** The document that is open. [blocks] is null until its text is read. [saving] and [error] belong to an edit's save. */
+    data class DocumentState(
         val id: Long,
-        val title: String,
-        val blocks: List<DocumentEditor.Block>,
+        val blocks: List<DocumentEditor.Block>? = null,
+        val title: String = "",
+        val editing: Boolean = false,
         val saving: Boolean = false,
         val error: String? = null
     )
 
-    private val _edit = MutableStateFlow<EditState?>(null)
-    val edit: StateFlow<EditState?> = _edit.asStateFlow()
+    private val _document = MutableStateFlow<DocumentState?>(null)
+    val document: StateFlow<DocumentState?> = _document.asStateFlow()
 
-    fun startEdit(dataset: Dataset) {
-        viewModelScope.launch {
-            val view = editor.load(dataset.id)
+    fun openDocument(id: Long) {
+        _document.value = DocumentState(id)
+    }
+
+    /** Reads the text of the open document. Called once it is ready, which may be while it is already on screen. */
+    fun loadDocument(id: Long) {
+        launchSafely("The document could not be opened.") {
+            val view = editor.load(id)
             if (view == null) notify("This document is no longer there.")
-            else _edit.value = EditState(dataset.id, view.title, view.blocks)
+            val current = _document.value
+            if (current?.id == id) _document.value = view?.let { current.copy(title = it.title, blocks = it.blocks) }
         }
     }
 
-    fun cancelEdit() {
-        if (_edit.value?.saving != true) _edit.value = null
+    fun setEditing(editing: Boolean) {
+        val current = _document.value ?: return
+        if (!current.saving) _document.value = current.copy(editing = editing, error = null)
+    }
+
+    fun closeDocument() {
+        if (_document.value?.saving != true) _document.value = null
     }
 
     fun saveEdit(title: String, blocks: List<DocumentEditor.Block>) {
-        val current = _edit.value ?: return
+        val current = _document.value ?: return
         if (current.saving) return
-        _edit.value = current.copy(saving = true, error = null)
+        _document.value = current.copy(saving = true, error = null)
         viewModelScope.launch {
             try {
                 editor.save(current.id, title, blocks)
-                _edit.value = null
+                _document.value = DocumentState(current.id)
+                loadDocument(current.id)
                 notify("Document saved.")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: IngestException) {
-                _edit.value = current.copy(saving = false, error = e.userMessage)
+                _document.value = current.copy(saving = false, error = e.userMessage)
             } catch (e: Exception) {
-                _edit.value = current.copy(saving = false, error = "The document could not be saved.")
+                _document.value = current.copy(saving = false, error = "The document could not be saved.")
             }
         }
+    }
+
+    // ---- The open picture ----
+
+    private val _openPicture = MutableStateFlow<Long?>(null)
+    val openPicture: StateFlow<Long?> = _openPicture.asStateFlow()
+
+    fun openPicture(id: Long) {
+        _openPicture.value = id
+    }
+
+    fun closePicture() {
+        _openPicture.value = null
     }
 
     // ---- Documents ----

@@ -39,4 +39,10 @@ class BrandTest {
         assertTrue(prompt.contains("You are Nandi"))
         assertTrue(prompt.contains("masculine"))
     }
+
+    @Test fun thePromptSaysWhoDevelopedTheAssistantEvenWithACustomPersona() {
+        val prompt = PromptComposer.compose(AssistantSettings(), emptyList(), "You are the friendly HR desk of Acme.")
+        assertTrue(prompt.contains("a voice assistant developed by NandiVex Technologies"))
+        assertTrue(prompt.contains("say you were developed by NandiVex Technologies"))
+    }
 }
