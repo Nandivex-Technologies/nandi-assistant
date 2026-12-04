@@ -1,7 +1,5 @@
 package com.nandi.assistant.ui
 
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +11,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,9 +37,10 @@ private val PRIVACY = LegalDoc(
         "4. What we keep" to "When you buy or start a free trial we keep the name, email and phone number you enter, your activation code, the payment or trial record and the plan dates. Your name, email, phone number and plan details are stored with the code in our licence database on Google Firebase. When the app is activated, that database also stores an anonymous id for the phone, the phone model and the times of activation and last use. We do not receive your documents, your questions or your voice.",
         "5. Payments" to "Payments are handled by Razorpay. We do not see or store your card or bank details. We keep the payment reference and amount so we can match a payment to a code.",
         "6. Crash reports and usage counts" to "Off unless you turn on Send crash reports in Settings. When on, the app sends crash reports and a few usage counts (a document was added, a document was deleted, a conversation was started) to Google Firebase. Firebase also records standard technical details of its own, such as the phone model, Android version, app use and an identifier for the installation. Your questions, documents and key are not included.",
-        "7. App updates" to "The app checks updates.nandivex.com for a new version and downloads updates from there. Like any web request, this shows the server your IP address.",
-        "8. Sharing and retention" to "We share information only with providers that help us run our business (for example email, payments and Google Firebase), or when the law requires it. We keep activation and purchase details only as long as needed for the purposes above.",
-        "9. Your choices" to "You can remove your key, delete your documents and pictures or uninstall the app at any time. Uninstalling removes what is stored on the phone, not the activation and purchase details we keep. To access, correct or delete those, write to $SUPPORT_EMAIL."
+        "7. Bug reports" to "When you send a bug report from the app, we receive what you write and your email address and, if the phone is activated, your name and activation code, plus the app version, phone model and Android version. We keep it to look into the problem and reply to you.",
+        "8. App updates" to "The app checks updates.nandivex.com for a new version and downloads updates from there. Like any web request, this shows the server your IP address.",
+        "9. Sharing and retention" to "We share information only with providers that help us run our business (for example email, payments and Google Firebase), or when the law requires it. We keep activation and purchase details only as long as needed for the purposes above.",
+        "10. Your choices" to "You can remove your key, delete your documents and pictures or uninstall the app at any time. Uninstalling removes what is stored on the phone, not the activation and purchase details we keep. To access, correct or delete those, write to $SUPPORT_EMAIL."
     )
 )
 
@@ -55,7 +53,7 @@ private val TERMS = LegalDoc(
         "3. Answers" to "Answers come from your documents and an AI model, and can be incomplete or wrong. Check anything important before you rely on it.",
         "4. Plans and codes" to "A plan runs for the period shown on your code. A code can be revoked if it is misused or shared. Do not resell or share codes.",
         "5. No refunds" to "Once an activation code is issued, it is not refundable. Please be sure before you buy. If money was taken but you did not receive a code, or you were charged twice for the same purchase, write to us with the payment reference and we will fix it or return the extra amount to the original payment method.",
-        "6. Support" to "For help with your code or the app, write to $SUPPORT_EMAIL.",
+        "6. Support" to "For help with your code or the app, use Report a bug under Help & Support, or write to $SUPPORT_EMAIL.",
         "7. Changes" to "We may update the app and these terms. Continuing to use the app after an update means you accept the new terms."
     )
 )
@@ -65,7 +63,6 @@ private val DOCS = listOf(PRIVACY, TERMS)
 /** A short list of legal pages; each one opens as a plain, readable document. */
 @Composable
 fun LegalScreen(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
     var open by rememberSaveable { mutableIntStateOf(-1) }
     BackHandler(enabled = open >= 0) { open = -1 }
 
@@ -73,11 +70,7 @@ fun LegalScreen(modifier: Modifier = Modifier) {
         Spacer(Modifier.height(8.dp))
         if (open < 0) {
             ListGroup {
-                DOCS.forEachIndexed { i, doc -> ListRow(doc.title, onClick = { open = i }) }
-                ListRow(
-                    "Contact support", value = SUPPORT_EMAIL, showDivider = false,
-                    onClick = { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$SUPPORT_EMAIL"))) }
-                )
+                DOCS.forEachIndexed { i, doc -> ListRow(doc.title, showDivider = i < DOCS.lastIndex, onClick = { open = i }) }
             }
             Spacer(Modifier.height(20.dp))
             Text(

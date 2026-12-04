@@ -2,4 +2,5 @@
 <resources>
     <!-- NandiVex purple behind the Nandi mark in the launcher icon. -->
     <color name="ic_launcher_background">#7A3CE0</color>
+    <color name="page_background">#DFD8EE</color>
 </resources>

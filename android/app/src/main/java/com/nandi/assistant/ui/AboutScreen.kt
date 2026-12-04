@@ -78,15 +78,11 @@ fun AboutScreen(voice: VoiceViewModel, modifier: Modifier = Modifier) {
             LatestRelease(latest, remember(version) { AppVersion.codeOf(version) })
         }
 
-        SettingsHeading("Contact")
+        Spacer(Modifier.height(22.dp))
         ListGroup {
             ListRow(
-                "Website", value = BrandConfig.COMPANY_SITE,
+                "Website", value = BrandConfig.COMPANY_SITE, showDivider = false,
                 onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://${BrandConfig.COMPANY_SITE}"))) }
-            )
-            ListRow(
-                "Support", value = SUPPORT_EMAIL, showDivider = false,
-                onClick = { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$SUPPORT_EMAIL"))) }
             )
         }
         Spacer(Modifier.height(20.dp))

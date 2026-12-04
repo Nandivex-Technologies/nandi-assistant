@@ -30,6 +30,10 @@ Payments are handled by Razorpay. We do not see or store your card or bank detai
 
 Off unless you turn on "Send crash reports" in Settings. When on, the app sends crash reports and a few usage counts (a document was added, a document was deleted, a conversation was started) to Google Firebase. Firebase also records standard technical details of its own, such as the phone model, Android version, app use and an identifier for the installation. Your questions, documents and key are not included.
 
+## Bug reports
+
+When you send a bug report from the app, we receive what you write and your email address and, if the phone is activated, your name and activation code, plus the app version, phone model and Android version. We keep it to look into the problem and reply to you.
+
 ## App updates
 
 The app checks updates.nandivex.com for a new version and downloads updates from there. Like any web request, this shows the server your IP address.

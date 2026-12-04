@@ -1,3 +1,6 @@
 <resources>
-    <style name="Theme.Nandi" parent="android:Theme.Material.NoActionBar" />
+    <style name="Theme.Nandi" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- The same colour as the app page, so the window does not flash another one while the app starts. -->
+        <item name="android:windowBackground">@color/page_background</item>
+    </style>
 </resources>

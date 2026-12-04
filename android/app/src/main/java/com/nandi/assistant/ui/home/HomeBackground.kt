@@ -1,6 +1,5 @@
 package com.nandi.assistant.ui.home
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -22,6 +21,9 @@ import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
 
+private val GradientBottom = Color(0xFFCFC1EA)
+private val GLOW_COLORS = listOf(Color(0x70B596F2), Color(0x60A3B8EE), Color(0x60E2ACD9))
+
 private const val DRIFT_MS = 18_000
 
 /** The drift is slow, so 30 steps a second look the same as every frame and cost half as much. */
@@ -40,23 +42,17 @@ private val GLOWS = listOf(
 
 /** The page behind the whole app: a violet gradient with three pools of colour drifting slowly across it. */
 @Composable
-fun AppBackground(dark: Boolean, modifier: Modifier = Modifier.fillMaxSize()) {
-    val spec = tween<Color>(700)
-    val top by animateColorAsState(NandiBackground, spec, label = "gradient-top")
-    val bottom by animateColorAsState(if (dark) Color(0xFF38286A) else Color(0xFFE4D7F9), spec, label = "gradient-bottom")
-    val first by animateColorAsState(if (dark) Color(0x805E3BC4) else Color(0x80CDB2FF), spec, label = "glow-first")
-    val second by animateColorAsState(if (dark) Color(0x663A5BC8) else Color(0x70B9CBFF), spec, label = "glow-second")
-    val third by animateColorAsState(if (dark) Color(0x739A45B8) else Color(0x70F3BDE8), spec, label = "glow-third")
+fun AppBackground(modifier: Modifier = Modifier.fillMaxSize()) {
     val motion = rememberInfiniteTransition(label = "background")
     val phase = motion.animateFloat(0f, TURN, infiniteRepeatable(tween(DRIFT_MS, easing = LinearEasing)), label = "drift")
     // Read in the draw phase, and only when the stepped value changes, so no screen recomposes for the background.
     val step = remember(phase) { derivedStateOf { floor(phase.value / TURN * DRIFT_STEPS) * TURN / DRIFT_STEPS } }
     Canvas(modifier) {
         val p = step.value
-        drawRect(Brush.verticalGradient(listOf(top, bottom)))
+        drawRect(Brush.verticalGradient(listOf(NandiBackground, GradientBottom)))
         val radius = size.maxDimension * 0.48f
         GLOWS.forEachIndexed { index, glow ->
-            val color = when (index) { 0 -> first; 1 -> second; else -> third }
+            val color = GLOW_COLORS[index]
             val angle = p * glow.speed + glow.offset
             val centre = Offset(size.width * (glow.x + cos(angle) * glow.reachX), size.height * (glow.y + sin(angle) * glow.reachY))
             drawCircle(Brush.radialGradient(listOf(color, color.copy(alpha = 0f)), centre, radius), radius, centre)

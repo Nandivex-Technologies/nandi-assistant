@@ -95,8 +95,8 @@ fun SetupScreen(voice: VoiceViewModel, modifier: Modifier = Modifier) {
     var keyInput by remember { mutableStateOf("") }
     val allowed = license == LicenseState.ACTIVE || license == LicenseState.NOT_REQUIRED
 
-    val context = LocalContext.current
     var showHelp by remember { mutableStateOf(false) }
+    var reporting by rememberSaveable { mutableStateOf(false) }
     var step by rememberSaveable { mutableIntStateOf(1) }
 
     // An accepted code leads straight on to the key. Coming back to step 1 afterwards stays there.
@@ -105,6 +105,7 @@ fun SetupScreen(voice: VoiceViewModel, modifier: Modifier = Modifier) {
     BackHandler(enabled = step > 1) { step = 1 }
 
     if (showHelp) KeyHelpDialog(onClose = { showHelp = false })
+    if (reporting) BugReportDialog(voice, onClose = { reporting = false })
 
     PageColumn(modifier.imePadding()) {
         Row(Modifier.padding(top = 44.dp).fillMaxWidth().height(AppTopBarHeight), verticalAlignment = Alignment.CenterVertically) {
@@ -177,9 +178,9 @@ fun SetupScreen(voice: VoiceViewModel, modifier: Modifier = Modifier) {
             }
         }
 
-        // The menu is closed during setup, so someone stuck here can still reach support.
-        TextButton(onClick = { emailSupport(context, "${BrandConfig.ASSISTANT_NAME} setup help") }, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp)) {
-            Text("Need help? Email support", color = NandiAccent, fontSize = 14.sp)
+        // The menu is closed during setup, so someone stuck here can still send the bug report form.
+        TextButton(onClick = { reporting = true }, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp)) {
+            Text("Need help? Report a problem", color = NandiAccent, fontSize = 14.sp)
         }
 
         Spacer(Modifier.height(12.dp))

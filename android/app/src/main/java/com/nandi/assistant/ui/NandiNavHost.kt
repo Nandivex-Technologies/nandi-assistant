@@ -66,7 +66,7 @@ import kotlinx.coroutines.launch
  * There is no PIN and nothing is hidden. Every page is one tap away in the menu.
  */
 @Composable
-fun NandiNavHost(voice: VoiceViewModel, isDarkTheme: Boolean, onToggleTheme: () -> Unit) {
+fun NandiNavHost(voice: VoiceViewModel) {
     val admin: AdminViewModel = hiltViewModel()
     val settings by voice.settings.collectAsStateWithLifecycle()
     val update by voice.update.collectAsStateWithLifecycle()
@@ -122,7 +122,7 @@ fun NandiNavHost(voice: VoiceViewModel, isDarkTheme: Boolean, onToggleTheme: () 
 
     Box(Modifier.fillMaxSize()) {
     // The moving gradient sits behind everything, on every page.
-    AppBackground(isDarkTheme, Modifier.fillMaxSize())
+    AppBackground(Modifier.fillMaxSize())
     ModalNavigationDrawer(
         drawerState = drawer,
         gesturesEnabled = !needsSetup && detail == null,
@@ -167,9 +167,7 @@ fun NandiNavHost(voice: VoiceViewModel, isDarkTheme: Boolean, onToggleTheme: () 
                         Column(Modifier.fillMaxSize()) {
                             if (!needsSetup) AppTopBar(
                                 title = if (page == NavPage.HOME) "" else page.label,
-                                onMenuClick = { scope.launch { drawer.open() } },
-                                isDarkTheme = isDarkTheme,
-                                onToggleTheme = onToggleTheme
+                                onMenuClick = { scope.launch { drawer.open() } }
                             )
                             // Each page rises into place as the one before it fades out.
                             AnimatedContent(
