@@ -176,3 +176,4 @@ Naye entries neeche add hote hain. Purani lines edit mat karo.
 [2026-12-04 12:08:20 IST] [Claude] Committed the track.md log lines for PR 10, PR 11 and releases v1.5.1 and v1.5.2 on branch chore/track-log-v1.5.2 for a PR into main.
 [2026-12-04 12:24:39 IST] [Claude] Squash-merged nandi-assistant PR 12 (track.md log entries) into main after all checks passed.
 [2026-12-04 20:30:15 +05:30] [Claude] Added a Help & Support page (FAQs, Gemini key guide, pre-filled support email) and a help link on the setup screen in the Nandi app; unit tests and debug build pass, not tried on a phone, uncommitted on feature/help-support.
+[2026-12-04 20:47:53 +05:30] [Claude] Added automatic releases: version in android/version.properties and notes in android/release-notes.txt, a PR version check, and an Auto release workflow that tags main and starts Release; set 1.6.0; scripts tested in a throwaway clone and debug build shows 1.6.0, uncommitted on ci/auto-release.

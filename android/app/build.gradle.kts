@@ -21,8 +21,11 @@ val localProperties = Properties().apply {
     if (file.exists()) load(file.inputStream())
 }
 
-val appVersionCode: Int = (project.findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 1
-val appVersionName: String = (project.findProperty("appVersionName") as String?) ?: "0.1.0"
+// The version is kept in android/version.properties; version 1.2.3 is version code 10203.
+val versionProperties = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
+val appVersionName: String = (project.findProperty("appVersionName") as String?) ?: versionProperties.getProperty("versionName").trim()
+val appVersionCode: Int = (project.findProperty("appVersionCode") as String?)?.toIntOrNull()
+    ?: appVersionName.split(".").fold(0) { code, part -> code * 100 + part.toInt() }
 
 // Release signing comes from local.properties (gitignored) so keystore paths and passwords never reach git.
 val releaseStoreFile = localProperties.getProperty("RELEASE_STORE_FILE", "")

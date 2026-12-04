@@ -45,7 +45,7 @@ Two optional files are gitignored.
 
 ## Releasing
 
-Push a tag such as `v1.2.3`. The release workflow waits for the tests on that commit, builds a signed APK, uploads it to the update server and publishes `latest.json`. The tag message becomes the release notes. See `docs/RELEASE.md` for the one-time signing setup. Nandi is distributed only through this in-app updater and is never published on Google Play.
+Raise `versionName` in `android/version.properties` and write `android/release-notes.txt` in the pull request. Merging it into `main` tags that version and starts the release workflow, which builds a signed APK, waits for the tests on that commit, uploads it to the update server and publishes `latest.json`. See `docs/RELEASE.md` for the one-time signing setup. Nandi is distributed only through this in-app updater and is never published on Google Play.
 
 ## Gemini key
 
