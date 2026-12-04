@@ -44,21 +44,21 @@ val LightPalette = NandiPalette(
     textMuted = Color(0xFF655C75)
 )
 
-// Dark: the same purple on the deep night page.
+// Dark: the same purple on a soft violet dusk, deliberately not near-black.
 val DarkPalette = NandiPalette(
     dark = true,
-    background = Color(0xFF150E24),
-    surface = Color(0xFF1E1631),
-    surfaceElevated = Color(0xFF2A2040),
-    outline = Color(0xFF3A2E54),
-    fieldBackground = Color(0xFF1E1631),
-    selectedBg = Color(0xFF2E2150),
+    background = Color(0xFF251C3F),
+    surface = Color(0xFF312651),
+    surfaceElevated = Color(0xFF3C3061),
+    outline = Color(0xFF52437D),
+    fieldBackground = Color(0xFF312651),
+    selectedBg = Color(0xFF463472),
     accent = Color(0xFFC9A0FF),
     accentFill = Color(0xFF7A3CE0),
     error = Color(0xFFFF8A80),
     textPrimary = Color(0xFFF3EEFB),
-    textSecondary = Color(0xFFC4BBD3),
-    textMuted = Color(0xFF9A90AD)
+    textSecondary = Color(0xFFD3CBE2),
+    textMuted = Color(0xFFB1A7C6)
 )
 
 /** The palette in use. A snapshot state, so every screen that read a colour redraws when the theme changes. */

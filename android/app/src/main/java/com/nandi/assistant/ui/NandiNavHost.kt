@@ -4,6 +4,23 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.unit.IntOffset
+import com.nandi.assistant.ui.admin.DocumentScreen
+import com.nandi.assistant.ui.admin.PictureScreen
+import com.nandi.assistant.ui.home.AppBackground
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -40,7 +57,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nandi.assistant.ui.admin.AdminViewModel
 import com.nandi.assistant.ui.admin.DocumentsTab
 import com.nandi.assistant.ui.admin.SettingsTab
-import com.nandi.assistant.ui.home.HomeBackground
 import com.nandi.assistant.ui.home.HomeScreen
 import com.nandi.assistant.update.UpdateState
 import kotlinx.coroutines.launch
@@ -93,23 +109,29 @@ fun NandiNavHost(voice: VoiceViewModel, isDarkTheme: Boolean, onToggleTheme: () 
     // While setup is unfinished nothing else is reachable: no menu, no other page.
     LaunchedEffect(needsSetup) { if (needsSetup) { page = NavPage.HOME; drawer.snapTo(DrawerValue.Closed) } }
 
-    // Back closes the menu first, then returns to Home, then leaves the app.
+    val document by admin.document.collectAsStateWithLifecycle()
+    val picture by admin.openPicture.collectAsStateWithLifecycle()
+    // An opened document or picture covers the whole page, with its own bar.
+    val detail: Detail? = document?.let { Detail.Document(it.id) } ?: picture?.let { Detail.Picture(it) }
+    LaunchedEffect(needsSetup) { if (needsSetup) { admin.closeDocument(); admin.closePicture() } }
+    val saved = rememberSaveableStateHolder()
+
+    // Back closes the menu first, then returns to Home, then leaves the app. An opened item handles its own back.
     BackHandler(enabled = drawer.isOpen) { scope.launch { drawer.close() } }
-    BackHandler(enabled = !drawer.isOpen && page != NavPage.HOME) { page = NavPage.HOME }
+    BackHandler(enabled = !drawer.isOpen && detail == null && page != NavPage.HOME) { page = NavPage.HOME }
 
     Box(Modifier.fillMaxSize()) {
-    // The home gradient sits behind everything, including the top bar.
-    if (page == NavPage.HOME) HomeBackground(isDarkTheme, Modifier.fillMaxSize())
+    // The moving gradient sits behind everything, on every page.
+    AppBackground(isDarkTheme, Modifier.fillMaxSize())
     ModalNavigationDrawer(
         drawerState = drawer,
-        gesturesEnabled = !needsSetup,
+        gesturesEnabled = !needsSetup && detail == null,
         drawerContent = {
             ModalDrawerSheet(modifier = Modifier.fillMaxWidth(0.75f)) {
                 AppDrawerContent(
                     selected = page,
                     assistantName = settings.assistantName,
                     updateBadge = update != UpdateState.Idle,
-                    drawerOpen = drawer.isOpen,
                     profile = profile,
                     ownerName = ownerName,
                     onSelect = { selected ->
@@ -122,31 +144,77 @@ fun NandiNavHost(voice: VoiceViewModel, isDarkTheme: Boolean, onToggleTheme: () 
     ) {
         Scaffold(
             containerColor = Color.Transparent,
-            topBar = {
-                if (!needsSetup) AppTopBar(
-                    title = if (page == NavPage.HOME) "" else page.label,
-                    onMenuClick = { scope.launch { drawer.open() } },
-                    isDarkTheme = isDarkTheme,
-                    onToggleTheme = onToggleTheme
-                )
-            },
-            snackbarHost = { SnackbarHost(snackbar) }
+            snackbarHost = { SnackbarHost(snackbar) },
+            // The top bars keep their own room under the hidden status bar, so the page adds none at the top.
+            contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
         ) { padding ->
-            val content = Modifier.padding(padding).fillMaxSize()
-            when (page) {
-                NavPage.HOME -> if (needsSetup) SetupScreen(voice, content) else HomeScreen(
-                    voice,
-                    onOpenSettings = { page = NavPage.SETTINGS },
-                    onOpenUpdate = { page = NavPage.ABOUT },
-                    modifier = content
-                )
-                NavPage.KNOWLEDGE -> DocumentsTab(admin, content)
-                NavPage.SETTINGS -> SettingsTab(voice, admin, content)
-                NavPage.LEGAL -> LegalScreen(content)
-                NavPage.ABOUT -> AboutScreen(voice, content)
-                NavPage.PROFILE -> ProfileScreen(voice, content)
+            // Opening an item slides it in from the right; closing it slides back.
+            AnimatedContent(
+                targetState = detail,
+                modifier = Modifier.padding(padding).fillMaxSize(),
+                transitionSpec = { pageTransition(if (targetState != null) 1 else -1, vertical = false) },
+                label = "detail"
+            ) { open ->
+                when (open) {
+                    is Detail.Document -> {
+                        // Kept while the screen slides away, when the state is already cleared.
+                        val last = remember { arrayOfNulls<AdminViewModel.DocumentState>(1) }
+                        document?.takeIf { it.id == open.id }?.let { last[0] = it }
+                        last[0]?.let { DocumentScreen(admin, it, Modifier.fillMaxSize()) }
+                    }
+                    is Detail.Picture -> PictureScreen(admin, open.id, Modifier.fillMaxSize())
+                    null -> saved.SaveableStateProvider("pages") {
+                        Column(Modifier.fillMaxSize()) {
+                            if (!needsSetup) AppTopBar(
+                                title = if (page == NavPage.HOME) "" else page.label,
+                                onMenuClick = { scope.launch { drawer.open() } },
+                                isDarkTheme = isDarkTheme,
+                                onToggleTheme = onToggleTheme
+                            )
+                            // Each page rises into place as the one before it fades out.
+                            AnimatedContent(
+                                targetState = page,
+                                modifier = Modifier.weight(1f),
+                                transitionSpec = { pageTransition(1, vertical = true) },
+                                label = "page"
+                            ) { shown ->
+                                val content = Modifier.fillMaxSize()
+                                when (shown) {
+                                    NavPage.HOME -> if (needsSetup) SetupScreen(voice, content) else HomeScreen(
+                                        voice,
+                                        onOpenSettings = { page = NavPage.SETTINGS },
+                                        onOpenUpdate = { page = NavPage.ABOUT },
+                                        modifier = content
+                                    )
+                                    NavPage.KNOWLEDGE -> DocumentsTab(admin, content)
+                                    NavPage.SETTINGS -> SettingsTab(voice, admin, content)
+                                    NavPage.LEGAL -> LegalScreen(content)
+                                    NavPage.ABOUT -> AboutScreen(voice, content)
+                                    NavPage.PROFILE -> ProfileScreen(voice, content)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
     }
+}
+
+/** What can be opened on top of a page. */
+private sealed interface Detail {
+    data class Document(val id: Long) : Detail
+    data class Picture(val id: Long) : Detail
+}
+
+/**
+ * The old screen leaves quickly and the new one arrives just after, so two see-through screens never lie on top of
+ * each other. [direction] is 1 going forward and -1 going back.
+ */
+private fun pageTransition(direction: Int, vertical: Boolean): ContentTransform {
+    val spec = tween<IntOffset>(320, delayMillis = 90)
+    val enter = fadeIn(tween(260, delayMillis = 90)) +
+        if (vertical) slideInVertically(spec) { it / 14 } else slideInHorizontally(spec) { direction * it / 4 }
+    return enter togetherWith fadeOut(tween(90))
 }

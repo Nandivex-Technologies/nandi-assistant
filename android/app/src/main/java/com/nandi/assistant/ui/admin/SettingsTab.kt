@@ -92,19 +92,9 @@ fun SettingsTab(voice: VoiceViewModel, admin: AdminViewModel, modifier: Modifier
 
         SectionLabel("Behaviour")
         ListGroup {
-            ListSwitchRow(
-                "Include nearby text", settings.nearbySections, voice::setNearbySections,
-                hint = "Adds a little text from before and after each match so an answer is not cut off mid-topic."
-            )
-            ListSwitchRow(
-                "Barge-in", settings.bargeInEnabled, voice::setBargeIn,
-                hint = "Talk over the assistant to interrupt it. Turn off if its voice echoes back on the speaker."
-            )
-            ListSwitchRow(
-                "Send crash reports", settings.telemetryEnabled, admin::setTelemetryEnabled,
-                hint = "Stack traces and simple counts only. Never questions, documents or the key.",
-                showDivider = false
-            )
+            ListSwitchRow("Include nearby text", settings.nearbySections, voice::setNearbySections)
+            ListSwitchRow("Interrupt while speaking", settings.bargeInEnabled, voice::setBargeIn)
+            ListSwitchRow("Send crash reports", settings.telemetryEnabled, admin::setTelemetryEnabled, showDivider = false)
         }
 
         Spacer(Modifier.height(24.dp))

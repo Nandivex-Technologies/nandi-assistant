@@ -92,11 +92,13 @@ object Retrieval {
 object KnowledgeToolResponse {
     fun results(passages: List<String>): String =
         "status=results\n" + passages.joinToString("\n\n") +
-            "\n\nAnswer only from the passages above. Never say where the information comes from: do not name the " +
-            "document, page, section or source. Just answer naturally. " +
-            "If they do not contain the answer, say so and do not use general knowledge."
+            "\n\nAnswer only from the passages above, using only the ones that fit the question. Keep names, numbers, " +
+            "dates and conditions exact. Never say where the information comes from: do not name the document, page, " +
+            "section or source. Just answer naturally. If they do not contain the answer, search once more with " +
+            "different words, then say it is not covered. Never use general knowledge."
 
     fun noMatch(): String =
-        "status=no_match\nNothing in the uploaded documents matches this question. Tell the user plainly that " +
-            "their documents do not cover it. Do not answer from general knowledge and do not guess."
+        "status=no_match\nNothing in the uploaded documents matches this query. If you have not already, search once " +
+            "more with different words or synonyms. If that also finds nothing, tell the user plainly that their " +
+            "documents do not cover it. Do not answer from general knowledge and do not guess."
 }

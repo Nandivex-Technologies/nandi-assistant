@@ -79,9 +79,11 @@ class UpdateManager @Inject constructor(@ApplicationContext private val context:
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
 
-    private val _history = MutableStateFlow<List<ReleaseNote>>(emptyList())
+    private val feedCache get() = context.getSharedPreferences("update_feed", Context.MODE_PRIVATE)
 
-    /** What each released version brought, newest first. Empty until the update server has been reached. */
+    private val _history = MutableStateFlow(ReleaseFeed.parseHistory(feedCache.getString(FEED_KEY, null).orEmpty()))
+
+    /** What each released version brought, newest first. The last copy read is kept for when the phone is offline. */
     val history: StateFlow<List<ReleaseNote>> = _history.asStateFlow()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -106,14 +108,16 @@ class UpdateManager @Inject constructor(@ApplicationContext private val context:
 
     /** Looks for a newer release. Quiet when offline. Asks the server at most every few hours unless [force] is set. */
     suspend fun check(force: Boolean = false) = mutex.withLock {
-        if (isDebugBuild) return@withLock // a debug build is signed differently, so a release could not replace it
         if (_state.value is UpdateState.Downloading || _state.value is UpdateState.Ready) return@withLock
         val now = System.currentTimeMillis()
         if (!force && now - lastCheckAt < RECHECK_MS) return@withLock
         val feed = withContext(Dispatchers.IO) { fetchFeed() } ?: return@withLock
         _history.value = ReleaseFeed.parseHistory(feed)
+        feedCache.edit().putString(FEED_KEY, feed).apply()
         val release = ReleaseFeed.parse(feed) ?: return@withLock
         lastCheckAt = now
+        // A debug build is signed differently, so a release could not replace it: it only shows what is new.
+        if (isDebugBuild) return@withLock
         val installed = installedCode()
         if (release.versionCode <= installed) {
             updatesDir.deleteRecursively() // the downloaded file did its job
@@ -280,6 +284,7 @@ class UpdateManager @Inject constructor(@ApplicationContext private val context:
     private companion object {
         const val TAG = "Update"
         const val SERVER = "https://updates.nandivex.com"
+        private const val FEED_KEY = "latest_json"
         const val FEED_URL = "$SERVER/latest.json"
         const val APK_PREFIX = "$SERVER/apk/"
         const val RECHECK_MS = 6L * 60 * 60 * 1000

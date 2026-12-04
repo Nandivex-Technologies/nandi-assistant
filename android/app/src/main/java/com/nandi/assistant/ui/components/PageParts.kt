@@ -51,6 +51,9 @@ import com.nandi.assistant.ui.theme.NandiTextMuted
 import com.nandi.assistant.ui.theme.NandiTextPrimary
 import com.nandi.assistant.ui.theme.NandiTextSecondary
 
+/** Card fill: a little see-through, so the moving page gradient shows through every group. */
+val NandiCard: Color get() = NandiSurface.copy(alpha = 0.78f)
+
 /** The scrolling column every page of the menu is built on, with the same side margins on all of them. */
 @Composable
 fun PageColumn(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -65,7 +68,7 @@ fun PageColumn(modifier: Modifier = Modifier, content: @Composable ColumnScope.(
 fun PageCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(22.dp)
     Column(
-        modifier.fillMaxWidth().clip(shape).background(NandiSurface)
+        modifier.fillMaxWidth().clip(shape).background(NandiCard)
             .border(BorderStroke(1.dp, NandiOutline), shape).padding(16.dp),
         content = content
     )
@@ -233,7 +236,7 @@ fun NandiSecretField(
 @Composable
 fun InfoCard(items: List<Pair<String, String>>, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(18.dp)
-    Column(modifier.fillMaxWidth().clip(shape).background(NandiSurface).border(BorderStroke(1.dp, NandiOutline), shape)) {
+    Column(modifier.fillMaxWidth().clip(shape).background(NandiCard).border(BorderStroke(1.dp, NandiOutline), shape)) {
         items.forEachIndexed { i, (title, body) ->
             if (i > 0) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).background(NandiOutline))
             Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
@@ -250,7 +253,7 @@ fun InfoCard(items: List<Pair<String, String>>, modifier: Modifier = Modifier) {
 fun ListGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Column(
-        modifier.fillMaxWidth().clip(shape).background(NandiSurface).border(BorderStroke(1.dp, NandiOutline), shape),
+        modifier.fillMaxWidth().clip(shape).background(NandiCard).border(BorderStroke(1.dp, NandiOutline), shape),
         content = content
     )
 }

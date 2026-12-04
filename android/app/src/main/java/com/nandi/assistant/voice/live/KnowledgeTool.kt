@@ -15,8 +15,9 @@ object KnowledgeTool {
         .put("name", NAME)
         .put(
             "description",
-            "Searches the documents uploaded to this app. Call this for every question about the " +
-                "organisation, its products, policies or any other topic the documents might cover."
+            "Searches the documents uploaded to this app and returns the matching passages. Call this for every " +
+                "question about the organisation, its people, products, policies or any other topic the documents " +
+                "might cover. Call it again with different words if the passages do not answer the question."
         )
         .put(
             "parameters",
@@ -25,7 +26,12 @@ object KnowledgeTool {
                     "properties",
                     JSONObject().put(
                         "query",
-                        JSONObject().put("type", "STRING").put("description", "The user's question, in their own words.")
+                        JSONObject().put("type", "STRING").put(
+                            "description",
+                            "A complete search question that makes sense on its own, with pronouns replaced by what they " +
+                                "refer to and names, numbers and dates kept exactly. If the user is not speaking English, " +
+                                "add the key terms in English as well."
+                        )
                     )
                 )
                 .put("required", JSONArray().put("query"))

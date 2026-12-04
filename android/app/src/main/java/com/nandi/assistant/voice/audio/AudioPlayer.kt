@@ -23,7 +23,8 @@ import java.util.concurrent.atomic.AtomicLong
  * order they arrive. A small channel decouples network callbacks from the audio thread.
  */
 class AudioPlayer(
-    private val onPlaybackAmplitude: (Float) -> Unit = {},
+    /** The 0..1 wave level of what is being heard right now (see [PlaybackLevels]), about every 30 ms; 0 when silent. */
+    private val onPlaybackLevel: (Float) -> Unit = {},
     /** Fired once playback has actually finished (queue empty AND AudioTrack has caught up to
      *  everything written), not just when chunks stop arriving -- callers should treat this as
      *  the true "the assistant has stopped talking" signal, e.g. for unmuting the mic. */
@@ -56,6 +57,7 @@ class AudioPlayer(
         /** Absolute ceiling on a drain wait even if the playback head keeps creeping forward. */
         const val MAX_DRAIN_MS = 15000L
         const val BYTES_PER_FRAME = 2 // 16-bit mono PCM
+        const val LEVEL_SLICE_MS = 30
     }
 
     private val sampleRate = GeminiLiveClient.OUTPUT_SAMPLE_RATE_HZ
@@ -80,7 +82,9 @@ class AudioPlayer(
     /** When the reply now being waited for first arrived, or 0 when none is. For the latency log only. */
     private val replyArrivedAtMs = AtomicLong(0L)
     @Volatile private var totalFramesWritten = 0L
-    // [onPlaybackAmplitude]/[onPlaybackIdle] are consumed by the session controller, which mutates plain
+    private val levels by lazy { PlaybackLevels(sampleRate * LEVEL_SLICE_MS / 1000) }
+    private var levelJob: Job? = null
+    // [onPlaybackLevel]/[onPlaybackIdle] are consumed by the session controller, which mutates plain
     // (unsynchronized) fields on the assumption it's only ever called from the main thread. The
     // player loop below runs on an IO dispatcher, so callbacks fired from inside it are posted
     // through here instead of invoked inline. clearQueueForInterruption() also posts onPlaybackIdle() through it.
@@ -140,6 +144,16 @@ class AudioPlayer(
             return false
         }
         track = audioTrack
+        levelJob = scope.launch {
+            var shown = 0f
+            while (isActive) {
+                delay(LEVEL_SLICE_MS.toLong())
+                val level = levels.levelAt(playbackHeadFrames() and 0xffffffffL)
+                // Silence is reported once, so an idle speaker does not overwrite the microphone's level.
+                if (level > 0f || shown > 0f) mainHandler.post { onPlaybackLevel(level) }
+                shown = level
+            }
+        }
 
         var prebufferMs = INITIAL_PREBUFFER_MS
         var lastUnderrunCount = 0
@@ -158,6 +172,7 @@ class AudioPlayer(
 
             fun writeChunk(packet: QueuedAudio): Boolean {
                 val chunk = packet.pcm
+                levels.add(totalFramesWritten, chunk)
                 try {
                     synchronized(trackLock) {
                         var offset = 0
@@ -181,8 +196,6 @@ class AudioPlayer(
                     val waited = SystemClock.elapsedRealtime() - arrivedAt
                     mainHandler.post { onReplyPlaybackStarted(waited) }
                 }
-                val amplitude = rmsAmplitude(chunk)
-                mainHandler.post { onPlaybackAmplitude(amplitude) }
                 return true
             }
 
@@ -367,6 +380,7 @@ class AudioPlayer(
                     // playback actually is now, so a later notifyTurnComplete() doesn't wait on
                     // frames that were just thrown away.
                     totalFramesWritten = it.playbackHeadPosition.toLong()
+                    levels.clear()
                 }
             }
             mainHandler.post { onPlaybackIdle() }
@@ -376,6 +390,9 @@ class AudioPlayer(
     fun stop() {
         job?.cancel()
         job = null
+        levelJob?.cancel()
+        levelJob = null
+        levels.clear()
         while (queue.tryReceive().isSuccess) { /* drain */ }
     }
 }
