@@ -95,6 +95,7 @@ fun SetupScreen(voice: VoiceViewModel, modifier: Modifier = Modifier) {
     var keyInput by remember { mutableStateOf("") }
     val allowed = license == LicenseState.ACTIVE || license == LicenseState.NOT_REQUIRED
 
+    val context = LocalContext.current
     var showHelp by remember { mutableStateOf(false) }
     var step by rememberSaveable { mutableIntStateOf(1) }
 
@@ -176,7 +177,12 @@ fun SetupScreen(voice: VoiceViewModel, modifier: Modifier = Modifier) {
             }
         }
 
-        Spacer(Modifier.height(28.dp))
+        // The menu is closed during setup, so someone stuck here can still reach support.
+        TextButton(onClick = { emailSupport(context, "${BrandConfig.ASSISTANT_NAME} setup help") }, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp)) {
+            Text("Need help? Email support", color = NandiAccent, fontSize = 14.sp)
+        }
+
+        Spacer(Modifier.height(12.dp))
         Text(
             BrandConfig.DEVELOPED_BY, color = NandiTextMuted, fontSize = 12.sp,
             modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center
@@ -215,7 +221,7 @@ internal fun SetupButton(text: String, enabled: Boolean = true, busy: Boolean = 
 
 /** Step by step, with pictures: where to get a free Gemini API key. Pictures have personal details covered. */
 @Composable
-private fun KeyHelpDialog(onClose: () -> Unit) {
+internal fun KeyHelpDialog(onClose: () -> Unit) {
     val context = LocalContext.current
     // Small button pictures are shown at a fixed small height so they are not blown up; screens fill the width.
     val smallHeight = mapOf(R.drawable.key_step_1 to 52.dp, R.drawable.key_step_4 to 84.dp, R.drawable.key_step_5 to 44.dp)

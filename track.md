@@ -174,3 +174,5 @@ Naye entries neeche add hote hain. Purani lines edit mat karo.
 [2026-12-04 11:23:25 IST] [Claude] Squash-merged nandi-assistant PR 11 (in-app Privacy Policy and Terms corrections) into main after all checks passed; not released yet.
 [2026-12-04 11:28:06 IST] [Claude] Released v1.5.2 (updated Privacy Policy and Terms) by tagging main (044c360); the Release workflow passed and the published APK matches latest.json in size and SHA-256 (not installed on a phone).
 [2026-12-04 12:08:20 IST] [Claude] Committed the track.md log lines for PR 10, PR 11 and releases v1.5.1 and v1.5.2 on branch chore/track-log-v1.5.2 for a PR into main.
+[2026-12-04 12:24:39 IST] [Claude] Squash-merged nandi-assistant PR 12 (track.md log entries) into main after all checks passed.
+[2026-12-04 20:30:15 +05:30] [Claude] Added a Help & Support page (FAQs, Gemini key guide, pre-filled support email) and a help link on the setup screen in the Nandi app; unit tests and debug build pass, not tried on a phone, uncommitted on feature/help-support.
