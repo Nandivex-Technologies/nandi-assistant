@@ -95,10 +95,10 @@ object KnowledgeToolResponse {
             "\n\nAnswer only from the passages above, using only the ones that fit the question. Keep names, numbers, " +
             "dates and conditions exact. Never say where the information comes from: do not name the document, page, " +
             "section or source. Just answer naturally. If they do not contain the answer, search once more with " +
-            "different words, then say it is not covered. Never use general knowledge."
+            "different words if you have not already retried, then say what you could not find. Never use general knowledge."
 
     fun noMatch(): String =
-        "status=no_match\nNothing in the uploaded documents matches this query. If you have not already, search once " +
-            "more with different words or synonyms. If that also finds nothing, tell the user plainly that their " +
-            "documents do not cover it. Do not answer from general knowledge and do not guess."
+        "status=no_match\nThis search returned no matching passages. If you have not already, search once " +
+            "more with different words or synonyms. If that also finds nothing, tell the user you could not find " +
+            "the answer in the documents. Do not answer from general knowledge and do not guess."
 }

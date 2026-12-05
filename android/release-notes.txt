@@ -1,1 +1,2 @@
-- Assistant voice now plays through connected earphones (wired, USB or Bluetooth) instead of the phone speaker.
+- Clearer answers when something is not found: Nandi now says it could not find it, or could not check.
+- A different message when a picture is found missing and when it cannot be shown.

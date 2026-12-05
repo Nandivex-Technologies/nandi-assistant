@@ -46,7 +46,7 @@ class PromptTest {
 
     @Test fun withoutDocumentsThePromptSaysSoAndForbidsGeneralKnowledge() {
         val prompt = PromptComposer.compose(settings, emptyList(), null)
-        assertTrue(prompt.contains("No documents have been added yet"))
+        assertTrue(prompt.contains("No documents are available to search"))
         assertTrue(prompt.contains("Do not answer from general knowledge"))
         assertTrue(prompt.contains("You are Nandi"))
         assertTrue(prompt.contains("search_knowledge_base"))
@@ -63,7 +63,7 @@ class PromptTest {
             listOf(DocumentLine("Leave Policy", "Rules for paid and sick leave."), DocumentLine("Travel Guide", null)),
             null
         )
-        assertFalse(prompt.contains("No documents have been added yet"))
+        assertFalse(prompt.contains("No documents are available to search"))
         assertTrue(prompt.contains("- \"Leave Policy\": Rules for paid and sick leave."))
         assertTrue(prompt.contains("- \"Travel Guide\""))
         assertTrue(prompt.contains("You cannot see their content"))
@@ -244,7 +244,7 @@ class PromptTest {
 
     @Test fun theProviderListsReadyEnabledDocumentsWithTheirSummaries() {
         val provider = AutoSystemPromptProvider(store, repository, imageStore)
-        assertTrue(provider.build(settings).contains("No documents have been added yet"))
+        assertTrue(provider.build(settings).contains("No documents are available to search"))
         addDocument("Kept", "Rules about keeping.")
         val off = addDocument("Switched Off")
         val gone = addDocument("Deleted")
@@ -296,7 +296,7 @@ class PromptTest {
         waitFor { repository.history().first().text.contains("Rules for leave.") }
 
         store.delete(id)
-        waitFor { repository.history().first().text.contains("No documents have been added yet") }
+        waitFor { repository.history().first().text.contains("No documents are available to search") }
     }
 
     private suspend fun waitFor(condition: () -> Boolean) {
