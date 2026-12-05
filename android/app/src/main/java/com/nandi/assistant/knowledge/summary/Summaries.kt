@@ -37,7 +37,7 @@ object SummaryText {
 
 /** Request and reply shapes of the Gemini text API for summaries. Kept apart from HTTP so they can be tested alone. */
 object SummaryProtocol {
-    const val MODEL = "gemini-2.5-flash-lite"
+    const val MODEL = "gemini-3.5-flash-lite"
 
     /** Only the start of the document is sent, so the cost stays the same however large the document is. */
     const val MAX_EXCERPT_CHARS = 3_000
@@ -62,7 +62,9 @@ object SummaryProtocol {
                 "generationConfig",
                 JSONObject()
                     .put("temperature", 0.2)
-                    .put("maxOutputTokens", 150)
+                    .put("maxOutputTokens", 400)
+                    // Thinking counts against the output limit, and a two-sentence entry needs none.
+                    .put("thinkingConfig", JSONObject().put("thinkingLevel", "MINIMAL"))
                     .put("responseMimeType", "application/json")
                     .put(
                         "responseSchema",

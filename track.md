@@ -179,3 +179,6 @@ Naye entries neeche add hote hain. Purani lines edit mat karo.
 [2026-12-04 20:47:53 +05:30] [Claude] Added automatic releases: version in android/version.properties and notes in android/release-notes.txt, a PR version check, and an Auto release workflow that tags main and starts Release; set 1.6.0; scripts tested in a throwaway clone and debug build shows 1.6.0, uncommitted on ci/auto-release.
 [2026-12-04 21:35:31 +05:30] [Claude] Added an in-app bug report form, kept contact to that one place, replaced the dark theme with one medium-light theme and set 1.7.0; opened PR from feature/bug-report.
 [2026-12-05 07:49:27 +05:30] [Claude] Prepared Nandi 1.7.2 with the clearer not-found and search wording and added the performance audit document.
+[2026-12-05 08:04:18 +05:30] [Claude] Squash-merged nandi-assistant PR #17 (1.7.2) after all checks passed; v1.7.2 release run still in progress.
+[2026-12-05 08:05:45 +05:30] [Claude] Backed up the already-merged local edits and updated this folder to the latest main.
+[2026-12-05 08:54:52 IST] [Claude] Updated Firebase BoM, google-services, DataStore, org.json, Gradle wrapper and moved summaries to gemini-3.5-flash-lite; tests, lint and release build passed.

@@ -1,2 +1,2 @@
-- Clearer answers when something is not found: Nandi now says it could not find it, or could not check.
-- A different message when a picture is found missing and when it cannot be shown.
+- Document summaries now use a newer Gemini model that also works with new API keys.
+- Behind-the-scenes library updates.
