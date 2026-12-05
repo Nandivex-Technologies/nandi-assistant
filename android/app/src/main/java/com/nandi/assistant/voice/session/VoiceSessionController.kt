@@ -654,7 +654,7 @@ class VoiceSessionController @Inject constructor(
         return try {
             val shown = images.find(query)
             if (shown == null) {
-                "status=no_image\nThere is no picture for this. Tell the user plainly that you do not have a picture of it. " +
+                "status=no_image\nNo matching picture was found. Tell the user you could not find a matching picture. " +
                     "Do not say you are showing anything."
             } else {
                 _uiState.update { it.copy(shownImage = shown) }

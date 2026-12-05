@@ -15,9 +15,9 @@ object KnowledgeTool {
         .put("name", NAME)
         .put(
             "description",
-            "Searches the documents uploaded to this app and returns the matching passages. Call this for every " +
+            "Searches the documents uploaded to this app and returns the matching passages. When documents are available, call this for each " +
                 "question about the organisation, its people, products, policies or any other topic the documents " +
-                "might cover. Call it again with different words if the passages do not answer the question."
+                "might cover. Retry once with different words if the passages do not answer the question."
         )
         .put(
             "parameters",
