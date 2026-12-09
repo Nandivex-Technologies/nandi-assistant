@@ -26,7 +26,7 @@ data class LicenseProfile(
             plan == "free" -> "Complimentary"
             // A trial that was paid for later keeps its note, so the length of the period tells the two apart.
             note?.startsWith(TRIAL_NOTE) == true && validUntil != null && createdAt != null &&
-                validUntil - createdAt <= 2 * DAY_MS -> "Free trial"
+                validUntil - createdAt <= 10 * DAY_MS -> "Free trial"
             note?.startsWith(TRIAL_NOTE) == true || note?.startsWith(WEBSITE_NOTE) == true -> "Paid"
             validUntil == null -> "Lifetime"
             else -> "Standard"
