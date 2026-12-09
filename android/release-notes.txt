@@ -1,2 +1,1 @@
-- Document summaries now use a newer Gemini model that also works with new API keys.
-- Behind-the-scenes library updates.
+- The plan shown in the app now correctly says "Free trial" for the new 7-day trial.

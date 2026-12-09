@@ -183,3 +183,4 @@ Naye entries neeche add hote hain. Purani lines edit mat karo.
 [2026-12-05 08:05:45 +05:30] [Claude] Backed up the already-merged local edits and updated this folder to the latest main.
 [2026-12-05 08:54:52 IST] [Claude] Updated Firebase BoM, google-services, DataStore, org.json, Gradle wrapper and moved summaries to gemini-3.5-flash-lite; tests, lint and release build passed.
 [2026-12-09 18:41:41 IST] [Claude] Free trial plan detection now treats codes up to 10 days as a trial (Nandi trial is 7 days); test updated.
+[2026-12-09 18:42:57 IST] [Claude] Raised Nandi version to 1.7.4 with release notes for the 7-day trial plan name.
