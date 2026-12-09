@@ -85,7 +85,7 @@ class LicenseTest {
         val website = LicenseProfile("C", note = "Website: Asha <asha@example.com>", createdAt = 0, validUntil = 30 * day)
         assertEquals("Paid", website.planName)
         assertEquals("asha@example.com", website.contactEmail)
-        val trial = LicenseProfile("C", note = "Free trial: Asha <asha@example.com>", createdAt = 0, validUntil = day)
+        val trial = LicenseProfile("C", note = "Free trial: Asha <asha@example.com>", createdAt = 0, validUntil = 7 * day)
         assertEquals("Free trial", trial.planName)
         assertEquals("Paid", trial.copy(validUntil = 31 * day).planName)
         assertEquals("Complimentary", LicenseProfile("C", plan = "free").planName)
