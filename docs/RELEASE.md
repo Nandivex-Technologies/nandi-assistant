@@ -65,6 +65,7 @@ The log shows hit or miss for each question and the overall recall. If semantic 
 
 Releases are built by GitHub Actions (`.github/workflows/release.yml`) and published on an update server: a private S3 bucket
 behind CloudFront (`infra/updates.yml`, stack `nira-updates` in `ap-south-1`), reached at `https://updates.nandivex.com`.
+Only the three newest APKs are kept there; each release removes older ones for good.
 The app reads `latest.json` from there and
 offers a newer version on the home screen. Android always asks the person to confirm the install, and it accepts the file only
 if it is signed with the same key as the installed app. The app also checks the file size and SHA-256 from `latest.json`.
