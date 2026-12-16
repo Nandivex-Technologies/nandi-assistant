@@ -63,8 +63,13 @@ The log shows hit or miss for each question and the overall recall. If semantic 
 
 ## Publishing an update
 
+A new version is **not** offered to phones by itself. The workflow puts it on the update server for testing
+(`staging.json`). A manager downloads it from the Nandi page of the portal, installs and tests it, and presses
+**Release**, which makes it `latest.json`. A build with a problem is never released: raise the version and build again
+(Android does not install an older version over a newer one).
+
 Releases are built by GitHub Actions (`.github/workflows/release.yml`) and published on an update server: a private S3 bucket
-behind CloudFront (`infra/updates.yml`, stack `nira-updates` in `ap-south-1`), reached at `https://updates.nandivex.com`.
+behind CloudFront (`infra/updates.yml`, stack `nandi-updates` in `ap-south-1`), reached at `https://updates.nandivex.com`.
 Only the three newest APKs are kept there; each release removes older ones for good.
 The app reads `latest.json` from there and
 offers a newer version on the home screen. Android always asks the person to confirm the install, and it accepts the file only
@@ -80,7 +85,7 @@ if it is signed with the same key as the installed app. The app also checks the 
    builds older than that show only the update card. Empty it again in a later release if it is no longer wanted.
 4. The workflow builds and signs the APK, checks its signature, waits for the tests of that commit to pass, then uploads
    `apk/nandi-<version>.apk` and finally `latest.json` to the bucket. It signs in to AWS with GitHub's OIDC token and the
-   role `nira-release-publisher`, which can be used only by `v*` tags of this repository and can only write `apk/*` and
+   role `nandi-release-publisher`, which can be used only by `v*` tags of this repository and can only write `apk/*` and
    `latest.json`. No AWS key is stored anywhere.
 
 The workflow needs these Actions secrets: `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`,
@@ -90,7 +95,7 @@ refuse the update.
 To recreate the update server in another AWS account:
 
 ```bash
-aws cloudformation deploy --region ap-south-1 --stack-name nira-updates --template-file infra/updates.yml   --capabilities CAPABILITY_NAMED_IAM   --parameter-overrides GitHubOidcProviderArn=arn:aws:iam::<account>:oidc-provider/token.actions.githubusercontent.com
+aws cloudformation deploy --region ap-south-1 --stack-name nandi-updates --template-file infra/updates.yml   --capabilities CAPABILITY_NAMED_IAM   --parameter-overrides GitHubOidcProviderArn=arn:aws:iam::<account>:oidc-provider/token.actions.githubusercontent.com
 ```
 
 Then put the new bucket name in `release.yml`.

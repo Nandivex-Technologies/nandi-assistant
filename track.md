@@ -187,3 +187,5 @@ Naye entries neeche add hote hain. Purani lines edit mat karo.
 [2026-12-09 18:56:23 IST] [Claude] Merged Nandi app PR 19 (release 1.7.4, 7-day trial plan name) after CI passed.
 [2026-12-16 08:42:13 IST] [Claude] Android review fixes (release 1.8.0): import no longer drops unmarked lines, TXT/MD/DOCX chunk on phone, Embedding 2 input format with automatic re-index; 256 tests and lint passed.
 [2026-12-16 08:59:37 IST] [Claude] Releases now keep only the last 3 APKs (release.yml step, nira-updates stack allows list/delete); 21 old APKs deleted from S3 with the user's approval.
+[2026-12-16 09:32:35 IST] [Claude] Merged PR 20; Nandi 1.8.0 released and the 1.7.2 APK was removed automatically.
+[2026-12-16 09:48:00 IST] [Claude] Release workflow now publishes new builds as staging.json for testing; release happens from the portal. Update bucket and publish role renamed from nira to nandi (old bucket kept).

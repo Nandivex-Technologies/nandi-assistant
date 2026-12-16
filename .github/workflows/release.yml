@@ -1,7 +1,8 @@
 name: Release
 
 # The Auto release workflow starts this for each new version (a tag pushed by hand also works). It builds a signed APK
-# and publishes it on the update server (S3 behind CloudFront, see infra/). The app reads latest.json from there. Tag
+# and puts it on the update server (S3 behind CloudFront, see infra/) for testing, described in staging.json. No phone
+# is offered it: the app reads latest.json, which changes only when a manager presses Release on the portal. Tag
 # message lines become the release notes, and a line "min-version: 1.1.0" makes older installs update before use.
 
 on:
@@ -30,8 +31,8 @@ jobs:
     env:
       GRADLE_BUILD_ACTION_CACHE_KEY_JOB: release-build
       AWS_REGION: ap-south-1
-      PUBLISH_ROLE: arn:aws:iam::143920986615:role/nira-release-publisher
-      UPDATES_BUCKET: nira-updates-143920986615
+      PUBLISH_ROLE: arn:aws:iam::143920986615:role/nandi-release-publisher
+      UPDATES_BUCKET: nandi-updates-143920986615
       UPDATES_URL: https://updates.nandivex.com
     steps:
       - uses: actions/checkout@v4
@@ -99,14 +100,26 @@ jobs:
           MIN=$(printf '%s\n' "$MESSAGE" | sed -n 's/^[[:space:]]*min-version:[[:space:]]*v\{0,1\}\([0-9.]*\)[[:space:]]*$/\1/p' | head -1)
           NOTES=$(printf '%s\n' "$MESSAGE" | grep -viE '^[[:space:]]*min-version:' || true)
           [ -n "$(echo "$NOTES" | tr -d '[:space:]')" ] || NOTES="Fixes and improvements."
-          # The version history shown in the app comes from the tags themselves: one entry per release, newest first.
+          # What people have now. Their notes must cover every change since then, including versions that were built for
+          # testing and never released, and the history lists only versions that were released.
+          curl -fsS "$UPDATES_URL/latest.json" -o "$RUNNER_TEMP/live.json"
+          LIVE=$(jq -r .version "$RUNNER_TEMP/live.json")
+          NAME="${{ steps.version.outputs.name }}"
           git fetch --force --tags origin
-          for TAG in $(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-version:refname | head -30); do
+          EARLIER=""
+          for TAG in $(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-version:refname); do
+            V=${TAG#v}
+            # Only the versions between the live one and this one.
+            [ "$V" = "$NAME" ] && continue
+            [ "$(printf '%s\n' "$V" "$NAME" | sort -V | tail -1)" = "$NAME" ] || continue
+            [ "$(printf '%s\n' "$V" "$LIVE" | sort -V | tail -1)" = "$V" ] && [ "$V" != "$LIVE" ] || continue
             BODY=$(git tag -l --format='%(contents)' "$TAG" | sed '/^-----BEGIN PGP/,$d' | grep -viE '^[[:space:]]*min-version:' || true)
-            [ -n "$(echo "$BODY" | tr -d '[:space:]')" ] || BODY="Fixes and improvements."
-            jq -n --arg version "${TAG#v}" --arg date "$(git tag -l --format='%(creatordate:short)' "$TAG")" --arg notes "$BODY" \
-              '{version: $version, date: $date, notes: $notes}'
-          done | jq -s '.' > "$RUNNER_TEMP/history.json"
+            EARLIER+=$'\n'"$BODY"
+          done
+          NOTES=$(printf '%s\n%s\n' "$NOTES" "$EARLIER" | grep -v '^[[:space:]]*$' | awk '!seen[$0]++')
+          jq --arg version "$NAME" --arg date "$(date -u +%F)" --arg notes "$NOTES" \
+            '[{version: $version, date: $date, notes: $notes}] + ((.history // []) | map(select(.version != $version))) | .[0:30]' \
+            "$RUNNER_TEMP/live.json" > "$RUNNER_TEMP/history.json"
           jq -n \
             --arg version "${{ steps.version.outputs.name }}" \
             --arg notes "$NOTES" \
@@ -115,8 +128,8 @@ jobs:
             --argjson bytes "$(stat -c %s "${{ steps.apk.outputs.path }}")" \
             --arg sha "${{ steps.apk.outputs.sha }}" \
             --arg min "$MIN" \
-            '{version: $version, notes: $notes, apkUrl: $url, apkBytes: $bytes, sha256: $sha, minVersion: $min, history: $history[0]}' > "$RUNNER_TEMP/latest.json"
-          cat "$RUNNER_TEMP/latest.json"
+            '{version: $version, notes: $notes, apkUrl: $url, apkBytes: $bytes, sha256: $sha, minVersion: $min, history: $history[0]}' > "$RUNNER_TEMP/staging.json"
+          cat "$RUNNER_TEMP/staging.json"
 
       # The tests already run on every push to main (Android workflow). The build above ran alongside them to save time,
       # so only publish when they passed for this exact commit.
@@ -141,24 +154,32 @@ jobs:
           role-to-assume: ${{ env.PUBLISH_ROLE }}
           aws-region: ${{ env.AWS_REGION }}
 
-      # The APK goes first, so latest.json never points at a file that is not there yet.
-      - name: Publish the update
+      # The APK goes first, so staging.json never points at a file that is not there yet. latest.json is left alone:
+      # the portal copies staging.json over it when the build has been tested.
+      - name: Publish for testing
         run: |
           aws s3 cp "${{ steps.apk.outputs.path }}" "s3://$UPDATES_BUCKET/apk/nandi-${{ steps.version.outputs.name }}.apk" \
             --content-type application/vnd.android.package-archive --cache-control "public, max-age=31536000, immutable"
-          aws s3 cp "$RUNNER_TEMP/latest.json" "s3://$UPDATES_BUCKET/latest.json" \
+          aws s3 cp "$RUNNER_TEMP/staging.json" "s3://$UPDATES_BUCKET/staging.json" \
             --content-type application/json --cache-control "no-cache"
 
-      # Only the three newest releases stay on the update server. The bucket has no versioning, so a removed APK is gone
-      # for good (its tag stays, so it can be built again). A failure here must not fail a release that is already out.
-      - name: Keep only the last 3 releases
+      # Kept: the three newest released versions and the one now being tested. The bucket has no versioning, so a
+      # removed APK is gone for good (its tag stays, so it can be built again). A failure here must not fail a release
+      # that is already out.
+      - name: Remove old builds
         continue-on-error: true
         run: |
           set -o pipefail
+          # Read on its own, so that a failure here stops the step before anything is removed.
+          RELEASED=$(jq -r '.version, .history[0:3][].version' "$RUNNER_TEMP/live.json")
+          [ -n "$RELEASED" ]
+          KEEP=$(printf '%s\n' "$RELEASED" "${{ steps.version.outputs.name }}")
           aws s3api list-objects-v2 --bucket "$UPDATES_BUCKET" --prefix apk/nandi- --query 'Contents[].[Key]' --output text \
-            | { grep -E '^apk/nandi-[0-9]+\.[0-9]+\.[0-9]+\.apk$' || true; } | sort -V | head -n -3 \
-            | { grep -vx "apk/nandi-${{ steps.version.outputs.name }}.apk" || true; } \
-            | while read -r KEY; do aws s3 rm "s3://$UPDATES_BUCKET/$KEY"; done
+            | { grep -E '^apk/nandi-[0-9]+\.[0-9]+\.[0-9]+\.apk$' || true; } \
+            | while read -r KEY; do
+                V=${KEY#apk/nandi-}
+                grep -qxF "${V%.apk}" <<< "$KEEP" || aws s3 rm "s3://$UPDATES_BUCKET/$KEY"
+              done
 
       - name: Remove the signing files
         if: always()
