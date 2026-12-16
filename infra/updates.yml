@@ -39,8 +39,10 @@ Rules:
 Resources:
   Bucket:
     Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
-      BucketName: !Sub nira-updates-${AWS::AccountId}
+      BucketName: !Sub nandi-updates-${AWS::AccountId}
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
         BlockPublicPolicy: true
@@ -58,7 +60,7 @@ Resources:
     Type: AWS::CloudFront::OriginAccessControl
     Properties:
       OriginAccessControlConfig:
-        Name: !Sub nira-updates-${AWS::AccountId}
+        Name: !Sub nandi-updates-${AWS::AccountId}
         OriginAccessControlOriginType: s3
         SigningBehavior: always
         SigningProtocol: sigv4
@@ -120,7 +122,7 @@ Resources:
   PublishRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: nira-release-publisher
+      RoleName: nandi-release-publisher
       Description: Lets the Nandi release workflow upload an update. Only tags of the one repository can use it.
       MaxSessionDuration: 3600
       AssumeRolePolicyDocument:
@@ -147,6 +149,7 @@ Resources:
                 Resource:
                   - !Sub ${Bucket.Arn}/apk/*
                   - !Sub ${Bucket.Arn}/latest.json
+                  - !Sub ${Bucket.Arn}/staging.json
               # The release workflow keeps only the newest releases.
               - Effect: Allow
                 Action: s3:DeleteObject
