@@ -38,9 +38,14 @@ object Chunker {
         return chunks
     }
 
-    /** The text sent to the embedding model: title and heading give the chunk its context. */
-    fun embeddingText(title: String, heading: String?, body: String): String =
-        listOfNotNull(title.takeIf { it.isNotBlank() }, heading?.takeIf { it.isNotBlank() }, body).joinToString("\n")
+    /**
+     * The text sent to the embedding model, in the document form gemini-embedding-2 asks for. Title and heading give
+     * the chunk its context. Changing this changes the vectors, so change the embedder's model id with it.
+     */
+    fun embeddingText(title: String, heading: String?, body: String): String {
+        val label = listOfNotNull(title.takeIf { it.isNotBlank() }, heading?.takeIf { it.isNotBlank() }).joinToString(", ")
+        return "title: ${label.ifEmpty { "none" }} | text: $body"
+    }
 
     /** One finished chunk. [overlap] is repeated text from the previous chunk, kept apart so folding never duplicates it. */
     private class Piece(val overlap: String, val content: String, val table: Boolean = false) {

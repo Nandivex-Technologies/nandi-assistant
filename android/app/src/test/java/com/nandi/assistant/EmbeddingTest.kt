@@ -6,7 +6,6 @@ import com.nandi.assistant.knowledge.embedding.EmbeddingMath
 import com.nandi.assistant.knowledge.embedding.EmbeddingProtocol
 import com.nandi.assistant.knowledge.embedding.EmbeddingRetriesExhaustedException
 import com.nandi.assistant.knowledge.embedding.EmbeddingRetry
-import com.nandi.assistant.knowledge.embedding.EmbeddingTask
 import com.nandi.assistant.knowledge.embedding.KeyCheck
 import com.nandi.assistant.util.AppIdentity
 import kotlinx.coroutines.runBlocking
@@ -43,9 +42,13 @@ class EmbeddingTest {
     // ---- protocol ----
 
     @Test
-    fun queryTaskUsesQueryTaskType() {
-        val body = EmbeddingProtocol.singleBody("m", "q", EmbeddingTask.QUERY, 4)
-        assertEquals("RETRIEVAL_QUERY", body.getString("taskType"))
+    fun theTaskIsWrittenInTheTextAndNoTaskTypeIsSent() {
+        val body = EmbeddingProtocol.singleBody("m", EmbeddingProtocol.queryText("fees?"), 4)
+        assertFalse(body.has("taskType"))
+        assertEquals(
+            "task: search result | query: fees?",
+            body.getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
+        )
     }
 
     @Test

@@ -30,16 +30,21 @@ class DocumentIngestor @Inject constructor(
     private val embedder: Embedder,
     private val formatter: DatasetFormatter
 ) {
+    /**
+     * Word, text and Markdown files are already clean text, so they are cut on the phone: no wait for a full rewrite
+     * and no chance of the rewrite leaving something out. Set to true to have Gemini rewrite them as PDFs are.
+     */
+    var rewriteTextFiles = false
+
     companion object {
         /** Chunks sent to the embedding service per call, so progress moves and a retry redoes little work. */
         const val EMBED_SLICE = 8
     }
 
     /**
-     * Turns the file into chunks: Gemini rewrites the whole document as one
-     * `# Title | content` line per topic, and each line becomes a chunk. PDFs are sent as they are and only Gemini
-     * reads them, scans included. When Gemini cannot format a Word, text or Markdown file, its text is cut by
-     * [Chunker] instead. A PDF has no such fallback and fails with a message.
+     * Turns the file into chunks. PDFs are sent to Gemini as they are, scans included, and come back as one
+     * `# Title | content` line per topic; a PDF it cannot read fails with a message. Word, text and Markdown files are
+     * cut on the phone by [Chunker] unless [rewriteTextFiles] is on, and fall back to it when the rewrite is unusable.
      */
     suspend fun prepare(source: StoredSource, onProgress: (IngestProgress) -> Unit = {}): PreparedDocument {
         onProgress(IngestProgress(IngestStage.EXTRACTING))
@@ -49,8 +54,9 @@ class DocumentIngestor @Inject constructor(
         val pdfPages = if (isPdf) extractor.pdfPageCount(source) else 0
         val extracted: ExtractedDocument? = if (isPdf) null else extractLocally(source, onProgress)
 
-        onProgress(IngestProgress(IngestStage.FORMATTING, null, "Working out the sections"))
-        val formatted = try {
+        val rewrite = isPdf || rewriteTextFiles
+        if (rewrite) onProgress(IngestProgress(IngestStage.FORMATTING, null, "Working out the sections"))
+        val formatted = if (!rewrite) null else try {
             formatter.format(source, extracted)
         } catch (e: CancellationException) {
             throw e

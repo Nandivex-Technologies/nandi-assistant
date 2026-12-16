@@ -93,6 +93,9 @@ interface KnowledgeStore {
     /** Ready documents that have no summary yet, for example ones added before summaries existed. */
     fun missingSummaries(): List<Dataset>
 
+    /** Ready documents whose vectors were not made with [modelId], oldest first. */
+    fun outdatedDatasets(modelId: String): List<Long>
+
     /** Documents the assistant may currently answer from: ready and switched on. */
     fun searchableDatasets(): List<Dataset>
 }

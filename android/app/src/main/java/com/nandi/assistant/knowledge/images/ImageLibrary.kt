@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import com.nandi.assistant.knowledge.embedding.Embedder
+import com.nandi.assistant.knowledge.ingest.Chunker
 import com.nandi.assistant.knowledge.store.ImageStore
 import com.nandi.assistant.knowledge.store.LibraryImage
 import com.nandi.assistant.knowledge.summary.SummaryText
@@ -77,7 +78,7 @@ class ImageLibrary @Inject constructor(
 
     /** The embedding model and vector, or an empty model and null when the service could not be reached in time. */
     private suspend fun embed(title: String, description: String): Pair<String, FloatArray?> = try {
-        val vector = withTimeoutOrNull(EMBED_BUDGET_MS) { embedder.embedDocuments(listOf("$title. $description")).firstOrNull() }
+        val vector = withTimeoutOrNull(EMBED_BUDGET_MS) { embedder.embedDocuments(listOf(Chunker.embeddingText(title, null, description))).firstOrNull() }
         if (vector == null) "" to null else embedder.modelId to vector
     } catch (e: CancellationException) {
         throw e

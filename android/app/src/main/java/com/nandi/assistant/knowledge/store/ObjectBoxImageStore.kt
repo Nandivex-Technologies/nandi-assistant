@@ -94,6 +94,9 @@ class ObjectBoxImageStore internal constructor(
         }
     }
 
+    override fun outdated(modelId: String): List<LibraryImage> =
+        box.all.filter { it.embeddingModel != modelId }.sortedBy { it.id }.map { it.toImage() }
+
     override fun fileOf(id: Long) = File(imageDir, "$id.jpg")
 
     private fun ImageEntity.toImage() = LibraryImage(

@@ -31,14 +31,14 @@ class ChunkerTest {
         assertEquals("Leave", chunk.heading)
         assertEquals(3, chunk.page)
         assertEquals("Employees get 24 days of paid leave.", chunk.text)
-        assertEquals("Policy\nLeave\nEmployees get 24 days of paid leave.", chunk.embeddingText)
+        assertEquals("title: Policy, Leave | text: Employees get 24 days of paid leave.", chunk.embeddingText)
     }
 
     @Test
     fun blankHeadingBecomesNullAndIsLeftOutOfEmbeddingText() {
         val chunk = Chunker.chunk(doc(Section("  ", "Body text here."))).single()
         assertNull(chunk.heading)
-        assertEquals("Policy\nBody text here.", chunk.embeddingText)
+        assertEquals("title: Policy | text: Body text here.", chunk.embeddingText)
     }
 
     @Test
