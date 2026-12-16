@@ -3,21 +3,15 @@ package com.nandi.assistant.knowledge.embedding
 import org.json.JSONArray
 import org.json.JSONObject
 
-enum class EmbeddingTask(val apiValue: String) {
-    DOCUMENT("RETRIEVAL_DOCUMENT"),
-    QUERY("RETRIEVAL_QUERY")
-}
-
 /** Pure request and response JSON for the Gemini embedding REST API, apart from the network so it can be unit tested. */
 object EmbeddingProtocol {
 
-    fun singleBody(model: String, text: String, task: EmbeddingTask, dimensions: Int): JSONObject =
-        item(model, text, task, dimensions)
+    /** gemini-embedding-2 takes no taskType field: the task is written into the text. */
+    fun queryText(query: String): String = "task: search result | query: $query"
 
-    private fun item(model: String, text: String, task: EmbeddingTask, dimensions: Int): JSONObject = JSONObject()
+    fun singleBody(model: String, text: String, dimensions: Int): JSONObject = JSONObject()
         .put("model", "models/$model")
         .put("content", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", text))))
-        .put("taskType", task.apiValue)
         .put("outputDimensionality", dimensions)
 
     fun parseSingle(raw: String, dimensions: Int): FloatArray {

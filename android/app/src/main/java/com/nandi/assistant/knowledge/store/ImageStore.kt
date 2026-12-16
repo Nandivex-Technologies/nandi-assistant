@@ -46,5 +46,8 @@ interface ImageStore {
     /** The [limit] enabled pictures closest to [vector], nearest first. */
     fun nearest(vector: FloatArray, limit: Int): List<ScoredImage>
 
+    /** Pictures whose description was not embedded with [modelId], oldest first. */
+    fun outdated(modelId: String): List<LibraryImage>
+
     fun fileOf(id: Long): File
 }

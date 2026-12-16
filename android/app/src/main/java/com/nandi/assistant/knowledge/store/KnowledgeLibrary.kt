@@ -28,7 +28,8 @@ sealed interface AddResult {
 class KnowledgeLibrary @Inject constructor(
     private val store: KnowledgeStore,
     private val sources: SourceStore,
-    private val scheduler: IngestScheduler
+    private val scheduler: IngestScheduler,
+    private val reindexer: Reindexer
 ) {
     var io: CoroutineDispatcher = Dispatchers.IO
 
@@ -60,6 +61,6 @@ class KnowledgeLibrary @Inject constructor(
 
     /** Called at start-up: anything left half done by a closed app goes back to work. */
     suspend fun resume() = withContext(io) {
-        if (store.nextPending() != null || store.missingSummaries().isNotEmpty()) scheduler.schedule()
+        if (store.nextPending() != null || store.missingSummaries().isNotEmpty() || reindexer.hasWork()) scheduler.schedule()
     }
 }

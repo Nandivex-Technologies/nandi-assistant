@@ -59,9 +59,26 @@ object DatasetChunker {
     fun parse(title: String, dataset: String): List<TextChunk>? {
         val lines = dataset.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("```") }
         if (lines.isEmpty()) return null
-        val parsed = lines.mapNotNull { line -> chunkLine.find(line)?.let { it.groupValues[1].trim() to it.groupValues[2].trim() } }
+        val matched = lines.count { chunkLine.containsMatchIn(it) }
         // A stray line or two is tolerated, but a reply that is mostly not chunk lines was not formatted at all.
-        if (parsed.isEmpty() || parsed.size * 10 < lines.size * 9) return null
+        if (matched == 0 || matched * 10 < lines.size * 9) return null
+        // A line that is not a chunk line is never thrown away: it can be the exception to the rule above it. It joins
+        // the chunk before it, or the first chunk when it comes ahead of all of them.
+        val parsed = mutableListOf<Pair<String, String>>()
+        val leading = mutableListOf<String>()
+        for (line in lines) {
+            val match = chunkLine.find(line)
+            if (match != null) {
+                val body = (leading + match.groupValues[2].trim()).joinToString(" ")
+                leading.clear()
+                parsed += match.groupValues[1].trim() to body
+            } else if (parsed.isEmpty()) {
+                leading += line
+            } else {
+                val (heading, body) = parsed.last()
+                parsed[parsed.lastIndex] = heading to "$body $line"
+            }
+        }
         val chunks = mutableListOf<TextChunk>()
         for ((heading, body) in parsed) {
             for (piece in split(body)) {

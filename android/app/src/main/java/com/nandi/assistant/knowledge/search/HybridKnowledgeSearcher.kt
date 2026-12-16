@@ -105,7 +105,7 @@ class HybridKnowledgeSearcher internal constructor(
             null
         } ?: return null
         return store.nearestChunks(vector, limit)
-            .filter { it.distance <= maxDistance && it.embeddingModel == embedder.modelId }
+            .filter { it.distance <= maxDistance && embedder.canSearch(it.embeddingModel) }
     }
 
     private companion object {

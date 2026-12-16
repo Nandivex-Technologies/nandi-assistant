@@ -23,6 +23,8 @@ import com.nandi.assistant.knowledge.store.IngestProcessor
 import com.nandi.assistant.knowledge.store.IngestScheduler
 import com.nandi.assistant.knowledge.store.KnowledgeLibrary
 import com.nandi.assistant.knowledge.store.MyObjectBox
+import com.nandi.assistant.knowledge.store.ObjectBoxImageStore
+import com.nandi.assistant.knowledge.store.Reindexer
 import com.nandi.assistant.knowledge.store.ObjectBoxKnowledgeStore
 import io.objectbox.BoxStore
 import kotlinx.coroutines.Dispatchers
@@ -234,7 +236,28 @@ class StoreTest {
     }
 
     private fun processor(extractor: DocumentExtractor, embedder: Embedder) =
-        IngestProcessor(store, DocumentIngestor(extractor, embedder, NoDatasetFormatter), summarizer)
+        IngestProcessor(
+            store, DocumentIngestor(extractor, embedder, NoDatasetFormatter), summarizer,
+            Reindexer(store, images(), embedder)
+        )
+
+    private fun images() = ObjectBoxImageStore(box, temporary.newFolder())
+
+    @Test fun oldVectorsAreRemadeFromSavedTextAndStaySearchableUntilThen() = runBlocking {
+        val id = store.addPending(source("a.pdf"))
+        val old = object : Embedder by FakeEmbedder() { override val modelId = "old-model" }
+        processor(FakeExtractor(), old).drain()
+        val textBefore = store.chunksForEdit(id).map { it.text }
+
+        val failing = FakeEmbedder(failWith = IOException("offline"))
+        assertEquals(IngestProcessor.Outcome.DRAINED, processor(FakeExtractor(), failing).drain())
+        assertEquals("old-model", store.chunksForEdit(id).first().embeddingModel)
+
+        processor(FakeExtractor(), FakeEmbedder()).drain()
+        assertEquals("fake-model", store.chunksForEdit(id).first().embeddingModel)
+        assertEquals(textBefore, store.chunksForEdit(id).map { it.text })
+        assertTrue(store.outdatedDatasets("fake-model").isEmpty())
+    }
 
     @Test fun aDocumentThatKeepsKillingTheAppIsFailedInsteadOfRetriedForever() = runBlocking {
         val id = store.addPending(source("big.pdf"))
@@ -390,7 +413,7 @@ class StoreTest {
     private fun library(scheduler: IngestScheduler): KnowledgeLibrary {
         // SourceStore needs a Context only for picker uris. Adding a StoredSource directly never touches it.
         val sources = SourceStore(android.content.ContextWrapper(null))
-        return KnowledgeLibrary(store, sources, scheduler).also { it.io = Dispatchers.Unconfined }
+        return KnowledgeLibrary(store, sources, scheduler, Reindexer(store, images(), object : Embedder by FakeEmbedder() { override val modelId = "test-model" })).also { it.io = Dispatchers.Unconfined }
     }
 
     @Test fun uploadingTheSameFileTwiceAddsItOnce() = runBlocking {

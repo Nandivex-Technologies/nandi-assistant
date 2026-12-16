@@ -3,12 +3,17 @@ package com.nandi.assistant.knowledge.embedding
 import java.io.IOException
 
 /**
- * Turns text into vectors. Documents and queries are embedded differently (task types), and both must come from the
+ * Turns text into vectors. Documents and queries are written differently (task prefixes), and both must come from the
  * same model so they share one vector space. Implementations never log the text.
  */
 interface Embedder {
-    /** Identifies the vector space. Stored with every chunk so a model change triggers a re-index. */
+    /** Identifies model and input format. Stored with every chunk so a change triggers a re-index. */
     val modelId: String
+
+    /** Older [modelId]s whose vectors can still be searched while they are being replaced. */
+    val legacyModelIds: Set<String> get() = emptySet()
+
+    fun canSearch(storedModelId: String): Boolean = storedModelId == modelId || storedModelId in legacyModelIds
 
     /** Length of every vector this embedder returns; must match the ObjectBox HNSW index dimensions. */
     val dimensions: Int

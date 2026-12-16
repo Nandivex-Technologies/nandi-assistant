@@ -46,13 +46,16 @@ class GeminiEmbedder @Inject constructor(
         private const val TAG = "GeminiEmbedder"
         const val MODEL = "gemini-embedding-2"
         const val DIMENSIONS = 768
+        /** Model plus input format. Raise the suffix whenever the text sent for embedding changes. */
+        const val RECIPE = "$MODEL/$DIMENSIONS/prefix-1"
         /** Gemini allows 100 embedding requests a minute, so document chunks are sent one at a time at most 90 a minute. */
         private const val MIN_GAP_MS = 670L
         private const val BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/"
         private val JSON_MEDIA_TYPE = "application/json".toMediaType()
     }
 
-    override val modelId: String = MODEL
+    override val modelId: String = RECIPE
+    override val legacyModelIds: Set<String> = setOf(MODEL)
     override val dimensions: Int = DIMENSIONS
 
     private val client: OkHttpClient = HttpClients.shared.newBuilder()
@@ -71,14 +74,14 @@ class GeminiEmbedder @Inject constructor(
         val key = apiKeyStore.getKey() ?: throw EmbeddingNotConfiguredException()
         val vectors = ArrayList<FloatArray>(texts.size)
         for (text in texts) {
-            vectors += EmbeddingRetry.withRetries { paced { embedSingle(client, key, text, EmbeddingTask.DOCUMENT) } }
+            vectors += EmbeddingRetry.withRetries { paced { embedSingle(client, key, text) } }
         }
         return vectors
     }
 
     override suspend fun embedQuery(text: String): FloatArray {
         val key = apiKeyStore.getKey() ?: throw EmbeddingNotConfiguredException()
-        return embedSingle(queryClient, key, text, EmbeddingTask.QUERY)
+        return embedSingle(queryClient, key, EmbeddingProtocol.queryText(text))
     }
 
     /**
@@ -88,7 +91,7 @@ class GeminiEmbedder @Inject constructor(
     suspend fun checkKey(candidate: String? = null): KeyCheck {
         val key = candidate ?: apiKeyStore.getKey() ?: return KeyCheck.InvalidKey
         return try {
-            embedSingle(queryClient, key, "ping", EmbeddingTask.QUERY)
+            embedSingle(queryClient, key, EmbeddingProtocol.queryText("ping"))
             KeyCheck.Valid
         } catch (e: EmbeddingHttpException) {
             Log.w(TAG, "key check failed: HTTP ${e.statusCode}")
@@ -122,8 +125,8 @@ class GeminiEmbedder @Inject constructor(
         return block()
     }
 
-    private suspend fun embedSingle(http: OkHttpClient, key: String, text: String, task: EmbeddingTask): FloatArray {
-        val raw = post(http, "$BASE_URL$MODEL:embedContent", key, EmbeddingProtocol.singleBody(MODEL, text, task, DIMENSIONS))
+    private suspend fun embedSingle(http: OkHttpClient, key: String, text: String): FloatArray {
+        val raw = post(http, "$BASE_URL$MODEL:embedContent", key, EmbeddingProtocol.singleBody(MODEL, text, DIMENSIONS))
         return EmbeddingProtocol.parseSingle(raw, DIMENSIONS)
     }
 

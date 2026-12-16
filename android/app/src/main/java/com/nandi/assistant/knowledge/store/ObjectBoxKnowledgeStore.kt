@@ -238,6 +238,10 @@ class ObjectBoxKnowledgeStore internal constructor(
     override fun missingSummaries(): List<Dataset> =
         datasetBox.all.filter { it.status == DatasetStatus.READY.name && it.summary.isNullOrBlank() }.sortedBy { it.id }.map { it.toDataset() }
 
+    override fun outdatedDatasets(modelId: String): List<Long> =
+        datasetBox.all.filter { it.status == DatasetStatus.READY.name && it.embeddingModel != modelId }
+            .map { it.id }.sorted()
+
     override fun searchableDatasets(): List<Dataset> =
         datasetBox.all.filter { it.enabled && it.status == DatasetStatus.READY.name }.sortedBy { it.id }.map { it.toDataset() }
 

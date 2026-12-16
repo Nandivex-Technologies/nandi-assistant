@@ -63,7 +63,7 @@ class ImageSearcher internal constructor(
             null
         } ?: return null
         return store.nearest(vector, MAX_CANDIDATES)
-            .filter { it.distance <= maxDistance && it.embeddingModel == embedder.modelId }
+            .filter { it.distance <= maxDistance && embedder.canSearch(it.embeddingModel) }
             .map { it.image.id }
     }
 

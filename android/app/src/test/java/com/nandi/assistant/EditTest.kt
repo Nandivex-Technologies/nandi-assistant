@@ -90,7 +90,7 @@ class EditTest {
 
         editor().save(id, "Leave", blocks)
 
-        assertEquals(listOf("Leave\nSick Leave\nNeeds a doctor's note after two days."), embedder.embedded)
+        assertEquals(listOf("title: Leave, Sick Leave | text: Needs a doctor's note after two days."), embedder.embedded)
         val saved = store.chunksForEdit(id)
         assertEquals(listOf("Staff get 24 days.", "Needs a doctor's note after two days."), saved.map { it.text })
         assertEquals(1f, saved[0].vector!![0], 0f) // kept its old vector

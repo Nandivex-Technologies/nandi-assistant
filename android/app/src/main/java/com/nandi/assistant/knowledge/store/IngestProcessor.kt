@@ -15,7 +15,8 @@ import javax.inject.Inject
 class IngestProcessor @Inject constructor(
     private val store: KnowledgeStore,
     private val ingestor: DocumentIngestor,
-    private val summarizer: DatasetSummarizer
+    private val summarizer: DatasetSummarizer,
+    private val reindexer: Reindexer
 ) {
     enum class Outcome {
         /** The queue is empty. */
@@ -27,11 +28,17 @@ class IngestProcessor @Inject constructor(
 
     /** [onDocument] is called as each document starts, for the foreground notification. */
     suspend fun drain(onDocument: suspend (Dataset) -> Unit = {}): Outcome {
+        var described = false
         while (true) {
-            val next = store.nextPending() ?: run {
-                describeMissing()
+            val next = store.nextPending()
+            if (next == null) {
+                if (!described) describeMissing()
+                described = true
+                // One at a time, so a document added meanwhile goes first.
+                if (reindexer.step()) continue
                 return Outcome.DRAINED
             }
+            described = false
             onDocument(next)
             if (!process(next)) return Outcome.RETRY_LATER
         }

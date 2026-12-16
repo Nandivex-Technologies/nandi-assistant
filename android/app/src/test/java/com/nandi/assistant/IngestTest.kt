@@ -148,7 +148,7 @@ class IngestTest {
         val chunks = DatasetChunker.parse("Policy", "# Annual Leave Days | Staff get 24 days.\n# Sick Leave Rules | Sick leave needs a note.")!!
         assertEquals(listOf("Annual Leave Days", "Sick Leave Rules"), chunks.map { it.heading })
         assertEquals(listOf("Staff get 24 days.", "Sick leave needs a note."), chunks.map { it.text })
-        assertEquals("Policy\nAnnual Leave Days\nStaff get 24 days.", chunks[0].embeddingText)
+        assertEquals("title: Policy, Annual Leave Days | text: Staff get 24 days.", chunks[0].embeddingText)
         assertEquals(listOf(0, 1), chunks.map { it.index })
     }
 
@@ -165,6 +165,30 @@ class IngestTest {
         assertTrue(chunks.size > 1)
         assertTrue(chunks.all { it.text.length <= DatasetChunker.MAX_CHARS && it.heading == "Long Topic" })
         assertEquals(body, chunks.joinToString(" ") { it.text })
+    }
+
+    @Test
+    fun anUnmarkedLineAfterAChunkIsKeptWithIt() {
+        for (repeats in listOf(9, 99)) {
+            val dataset = "# Fees | Fee is 100.\n".repeat(repeats) + "Except on Sunday."
+            val chunks = DatasetChunker.parse("Policy", dataset)!!
+            assertEquals(repeats, chunks.size)
+            assertEquals("Fee is 100. Except on Sunday.", chunks.last().text)
+        }
+    }
+
+    @Test
+    fun anUnmarkedLineAheadOfTheChunksIsKept() {
+        val dataset = "Valid till June.\n" + "# Fees | Fee is 100.\n".repeat(9)
+        assertEquals("Valid till June. Fee is 100.", DatasetChunker.parse("Policy", dataset)!!.first().text)
+    }
+
+    @Test
+    fun textFilesAreCutOnThePhoneWithoutARewrite() = runBlocking {
+        val formatter = FixedFormatter("# Leave | Staff get 24 days.")
+        val prepared = DocumentIngestor(CountingExtractor(manySections(3)), FakeEmbedder(), formatter).prepare(source)
+        assertEquals(0, formatter.calls)
+        assertEquals(3, prepared.chunks.size)
     }
 
     @Test
@@ -186,7 +210,8 @@ class IngestTest {
     @Test
     fun unusableGeminiAnswerFallsBackToTheLocalChunkerForText() = runBlocking {
         val extractor = CountingExtractor(manySections(3))
-        val prepared = DocumentIngestor(extractor, FakeEmbedder(), FixedFormatter("Sorry, I cannot do that.")).prepare(source)
+        val prepared = DocumentIngestor(extractor, FakeEmbedder(), FixedFormatter("Sorry, I cannot do that."))
+            .apply { rewriteTextFiles = true }.prepare(source)
         assertEquals(1, extractor.calls)
         assertEquals(3, prepared.chunks.size)
     }
@@ -219,7 +244,7 @@ class IngestTest {
         val extractor = CountingExtractor(manySections(3))
         val formatter = FixedFormatter(null, EmbeddingNotConfiguredException())
         val error = assertThrows(IngestException::class.java) {
-            runBlocking { DocumentIngestor(extractor, FakeEmbedder(), formatter).prepare(source) }
+            runBlocking { DocumentIngestor(extractor, FakeEmbedder(), formatter).apply { rewriteTextFiles = true }.prepare(source) }
         }
         assertTrue(error.userMessage.contains("Add your Gemini API key"))
         assertTrue(!error.retryable)
